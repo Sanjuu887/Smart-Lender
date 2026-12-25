@@ -13,6 +13,9 @@ data/*.db
 data/*.db-shm
 data/*.db-wal
 
+# Local personal/academic documents (kept out of repo)
+docs/personal/
+
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
 

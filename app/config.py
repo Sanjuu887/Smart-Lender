@@ -1,4 +1,4 @@
-"""Centralized environment-driven configuration for Smart Lender 2.0."""
+"""Centralized environment-driven configuration for Smart Lender."""
 
 from __future__ import annotations
 

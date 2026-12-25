@@ -1,4 +1,4 @@
-"""Professional ReportLab PDF generator for Smart Lender 2.0 assessments."""
+"""Professional ReportLab PDF generator for Smart Lender assessments."""
 
 from __future__ import annotations
 
@@ -108,7 +108,7 @@ def generate_assessment_pdf(
     model_info: dict[str, Any] | None = None,
     scenario_comparison: dict[str, Any] | None = None,
 ) -> bytes:
-    """Build a polished Smart Lender 2.0 PDF report from real assessment data."""
+    """Build a polished Smart Lender PDF report from real assessment data."""
     buffer = BytesIO()
     doc = SimpleDocTemplate(
         buffer,
@@ -354,7 +354,7 @@ def generate_assessment_pdf(
         canvas.line(16 * mm, 13 * mm, A4[0] - 16 * mm, 13 * mm)
         canvas.setFillColor(SLATE_500)
         canvas.setFont("Helvetica", 7.2)
-        canvas.drawString(16 * mm, 8.5 * mm, "Smart Lender 2.0  |  Decision-support estimate — not a final bank decision.")
+        canvas.drawString(16 * mm, 8.5 * mm, "Smart Lender  |  Decision-support estimate — not a final bank decision.")
         canvas.drawRightString(A4[0] - 16 * mm, 8.5 * mm, f"Page {canvas.getPageNumber()}")
         canvas.restoreState()
 

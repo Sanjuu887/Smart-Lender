@@ -1,4 +1,4 @@
-"""Smart Lender 2.0 prediction service with centralized validation and exact TreeSHAP."""
+"""Smart Lender prediction service with centralized validation and exact TreeSHAP."""
 
 from __future__ import annotations
 

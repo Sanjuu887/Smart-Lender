@@ -1,4 +1,4 @@
-"""Smart Lender 2.0 — Flask Application & Decision Intelligence API."""
+"""Smart Lender — Flask Application & Decision Intelligence API."""
 
 from __future__ import annotations
 
