@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Smart Lender — How It Works{% endblock %}
+
+{% block content %}
+{% set deployed = model_info.get('deployed_model', {}) %}
+{% set ds = model_info.get('dataset', {}) %}
+
+<div class="sl-page-header">
+  <div class="container">
+    <span class="sl-eyebrow"><i class="fa-solid fa-diagram-project"></i> Architecture Overview</span>
+    <h1>How Smart Lender Works</h1>
+    <p>A concise overview of the live prediction pipeline, explainability layer, technology stack, and responsible-use boundaries.</p>
+  </div>
+</div>
+
+<section class="sl-section-tight">
+  <div class="container" style="max-width: 1040px;">
+    <!-- Section 1: What is Smart Lender? -->
+    <div class="sl-card mb-4">
+      <div class="sl-section-kicker">01 · Overview</div>
+      <h2 class="h4 fw-bold mb-2">What is Smart Lender?</h2>
+      <p class="text-muted mb-3" style="max-width: 74ch;">
+        Smart Lender is an intelligent loan risk assessment platform that replaces opaque approve/reject outputs with structured, explainable evaluations. It combines an XGBoost classifier with exact TreeSHAP feature attribution, risk tiering, and what-if scenario testing so users can clearly see what drives every model estimate.
+      </p>
+      <div class="row g-3 small">
+        <div class="col-md-4">
+          <strong class="d-block text-dark mb-1">Problem Addressed</strong>
+          <span class="text-muted">Basic loan predictors hide the reasoning behind their outputs and blur model scores with bank decisions.</span>
+        </div>
+        <div class="col-md-4">
+          <strong class="d-block text-dark mb-1">Screening Support</strong>
+          <span class="text-muted">Evaluates 11 applicant inputs across income, loan size, term, and credit history with instant affordability ratios.</span>
+        </div>
+        <div class="col-md-4">
+          <strong class="d-block text-dark mb-1">Why Explainability Matters</strong>
+          <span class="text-muted">Financial screening requires transparency — exact attributions show which features increased or reduced risk.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: How the System Works -->
+    <div class="sl-card mb-4">
+      <div class="sl-section-kicker">02 · Pipeline</div>
+      <h2 class="h4 fw-bold mb-3">How the System Works</h2>
+      <div class="sl-flow-wrap">
+        <div class="sl-flow-row">
+          <div class="sl-flow-node"><strong>Applicant Input</strong><span>11 raw fields</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node"><strong>Input Validation</strong><span>Server rules</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node"><strong>Preprocessing</strong><span>20 features + scaler</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node sl-flow-accent"><strong>XGBoost Model</strong><span>best_model.pkl</span></div>
+        </div>
+        <div class="sl-flow-connector"><i class="fa-solid fa-arrow-down"></i></div>
+        <div class="sl-flow-row">
+          <div class="sl-flow-node"><strong>Prediction Score</strong><span>Estimated score</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node sl-flow-gold"><strong>Risk Assessment</strong><span>Low / Med / High</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node sl-flow-gold"><strong>TreeSHAP</strong><span>Exact log-odds</span></div>
+          <i class="fa-solid fa-arrow-right sl-flow-arrow"></i>
+          <div class="sl-flow-node"><strong>Assessment Report</strong><span>Web + 2-page PDF</span></div>
+        </div>
+        <div class="sl-flow-branch">
+          <span class="sl-flow-branch-pill">
+            <i class="fa-solid fa-database me-1"></i>
+            <strong>Supporting Storage:</strong> Assessments, scores, ratios, and TreeSHAP outputs are persisted in SQLite (WAL mode) for History &amp; Dashboard analytics.
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 3: Core Intelligence -->
+    <div class="sl-card mb-4">
+      <div class="sl-section-kicker">03 · Core Intelligence</div>
+      <h2 class="h4 fw-bold mb-3">Three Pillars Behind Each Assessment</h2>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="sl-pillar">
+            <i class="fa-solid fa-microchip sl-pillar-icon"></i>
+            <h3 class="h6 fw-bold mb-1">Machine Learning</h3>
+            <p class="small text-muted mb-2">
+              Evaluated 6 classifiers on {{ ds.get('rows', 614) }} records using 5-fold stratified CV and Platt calibration. Preserves the deployed {{ deployed.get('algorithm', 'XGBoost') }} artifact ({{ deployed.get('total_features', 20) }} encoded features).
+            </p>
+            <a href="{{ url_for('dashboard') }}#model-benchmarks" class="small fw-semibold text-decoration-none">View benchmarks &rarr;</a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="sl-pillar">
+            <i class="fa-solid fa-magnifying-glass-chart sl-pillar-icon"></i>
+            <h3 class="h6 fw-bold mb-1">Explainable AI</h3>
+            <p class="small text-muted mb-2">
+              Computes exact TreeSHAP values via XGBoost's native <code>pred_contribs</code> so positive and negative feature impacts sum precisely to the model's log-odds margin.
+            </p>
+            <a href="{{ url_for('predict_form') }}" class="small fw-semibold text-decoration-none">Run an assessment &rarr;</a>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="sl-pillar">
+            <i class="fa-solid fa-sliders sl-pillar-icon"></i>
+            <h3 class="h6 fw-bold mb-1">Scenario Simulation</h3>
+            <p class="small text-muted mb-2">
+              Compare an original application against modified income, loan amount, or term using the same model pipeline without retraining or changing unrelated profile inputs.
+            </p>
+            <a href="{{ url_for('scenario_lab') }}" class="small fw-semibold text-decoration-none">Open Scenario Lab &rarr;</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Technology Stack -->
+    <div class="sl-card mb-4">
+      <div class="sl-section-kicker">04 · Stack</div>
+      <h2 class="h4 fw-bold mb-3">Technology Stack</h2>
+      <div class="row g-3 small">
+        <div class="col-sm-6 col-lg-3">
+          <div class="sl-stack-item"><strong>Frontend</strong><span>HTML5, Jinja2, CSS3, Bootstrap 5, JS, Chart.js 4</span></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="sl-stack-item"><strong>Backend</strong><span>Python 3.11+, Flask 3, Gunicorn</span></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="sl-stack-item"><strong>Machine Learning</strong><span>XGBoost, scikit-learn, Pandas, NumPy, SciPy, Joblib</span></div>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+          <div class="sl-stack-item"><strong>Explainable AI</strong><span>XGBoost Native Exact TreeSHAP</span></div>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+          <div class="sl-stack-item"><strong>Database</strong><span>SQLite3 (WAL mode, indexed queries)</span></div>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+          <div class="sl-stack-item"><strong>Reporting</strong><span>ReportLab PDF + Vector Charts</span></div>
+        </div>
+        <div class="col-sm-12 col-lg-4">
+          <div class="sl-stack-item"><strong>Deployment</strong><span>Render Blueprint, Procfile, Gunicorn</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 5: Responsible Use -->
+    <div class="sl-disclaimer-box">
+      <div class="d-flex flex-column flex-md-row gap-3 justify-content-between align-items-md-start">
+        <div>
+          <strong class="d-block mb-2"><i class="fa-solid fa-shield-halved me-1"></i> 05 · Responsible Use &amp; Limitations</strong>
+          <ul class="mb-0 ps-3 small" style="line-height: 1.65;">
+            <li>All predictions and percentages are <strong>model estimates</strong>, not guaranteed probabilities.</li>
+            <li>Smart Lender does <strong>not</strong> represent a bank's lending policy or guarantee approval/rejection.</li>
+            <li>Model reliability depends on historical training data (<code>n={{ ds.get('rows', 614) }}</code>) and exhibits overfitting variance on the baseline artifact.</li>
+            <li>Actual lending decisions always require formal income verification, credit bureau checks, and human underwriting review.</li>
+          </ul>
+        </div>
+        <a href="{{ url_for('predict_form') }}" class="sl-btn-primary sl-btn-sm flex-shrink-0">Assess Loan</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

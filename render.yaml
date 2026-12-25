@@ -3,9 +3,16 @@ services:
     name: smart-lender
     env: python
     buildCommand: pip install -r requirements.txt
-    startCommand: gunicorn app.app:app
+    startCommand: gunicorn app.app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+    healthCheckPath: /health
     envVars:
       - key: FLASK_DEBUG
         value: "false"
       - key: SECRET_KEY
         generateValue: true
+      - key: RISK_LOW_THRESHOLD
+        value: "0.70"
+      - key: RISK_MEDIUM_THRESHOLD
+        value: "0.45"
+      - key: ILLUSTRATIVE_ANNUAL_RATE_PCT
+        value: "9.5"

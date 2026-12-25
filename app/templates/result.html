@@ -1,163 +1,281 @@
 {% extends "base.html" %}
-{% block title %}Smart Lender | Result{% endblock %}
+{% block title %}Smart Lender — Assessment {{ assessment.reference_number }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/result.css') }}">
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
 {% endblock %}
+
 {% block content %}
-<div class="result-page {% if prediction == 1 %}approved-page{% else %}rejected-page{% endif %}">
-	<section class="result-hero">
-		<div class="container-fluid px-3 px-lg-4 py-4 py-lg-5">
-			<div class="result-banner {% if prediction == 1 %}approved{% else %}rejected{% endif %}">
-				<div class="banner-copy">
-					<span class="banner-chip"><i class="fa-solid fa-building-columns me-2"></i>Smart Lender Decision Portal</span>
-					{% if prediction == 1 %}
-					<h1><i class="fa-solid fa-circle-check me-2"></i>Loan Approved</h1>
-					<p class="banner-subtitle">Congratulations! Based on the submitted information, your application is likely to be approved.</p>
-					{% else %}
-					<h1><i class="fa-solid fa-circle-xmark me-2"></i>Loan Not Approved</h1>
-					<p class="banner-subtitle">Based on the submitted information, the application may require further review.</p>
-					{% endif %}
-				</div>
-				<div class="banner-meta">
-					<div class="meta-pill"><span>Reference ID</span><strong>{{ reference_number }}</strong></div>
-					<div class="meta-pill"><span>Prediction</span><strong>{{ result }}</strong></div>
-					<div class="meta-pill"><span>Evaluation Time</span><strong>{{ prediction_time.strftime('%d %b %Y, %I:%M %p') if prediction_time else 'N/A' }}</strong></div>
-				</div>
-			</div>
+{% set pred = assessment.prediction %}
+{% set score_pct = (assessment.prediction_score * 100)|round(1) %}
+{% set risk = assessment.risk_category %}
+{% set summary = assessment.summary_data or {} %}
+{% set risk_info = summary.get('risk_info', {}) %}
+{% set ind = summary.get('indicators', {}) %}
+{% set shap = assessment.shap_data or {} %}
 
-			<div class="result-actions">
-				<a class="btn btn-primary action-btn" href="{{ url_for('download_report') }}"><i class="fa-solid fa-file-arrow-down me-2"></i>Download PDF Report</a>
-				<a class="btn btn-outline-custom action-btn" href="{{ url_for('predict_form') }}"><i class="fa-solid fa-rotate-right me-2"></i>Predict Again</a>
-				<a class="btn btn-outline-custom action-btn" href="{{ url_for('index') }}"><i class="fa-solid fa-house me-2"></i>Back Home</a>
-			</div>
-		</div>
-	</section>
+<section class="sl-result-hero {% if risk == 'High Risk' %}risk-high-border{% elif risk == 'Medium Risk' %}risk-medium-border{% endif %}">
+  <div class="container">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-8">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="sl-eyebrow"><i class="fa-solid fa-file-shield"></i> Assessment Report</span>
+          <span class="mono small" style="color:#94a3b8;">REF: {{ assessment.reference_number }}</span>
+          <span class="small" style="color:#64748b;">· {{ assessment.created_at.replace('T', ' ') }}</span>
+        </div>
+        <h1 class="fw-bold text-white mb-2" style="font-size: clamp(1.8rem, 3vw, 2.5rem);">
+          {% if pred == 1 %}
+          <i class="fa-solid fa-circle-check me-2" style="color:#34d399;"></i>Predicted: Loan Approved
+          {% else %}
+          <i class="fa-solid fa-triangle-exclamation me-2" style="color:#f87171;"></i>Predicted: Needs Review / Not Approved
+          {% endif %}
+        </h1>
+        <p class="mb-3" style="color:#cbd5e1; max-width: 65ch;">
+          {{ summary.get('overview', '') }}
+        </p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="sl-btn-primary" href="{{ url_for('download_report_by_id', identifier=assessment.reference_number) }}">
+            <i class="fa-solid fa-file-pdf"></i> Download PDF Report
+          </a>
+          <a class="sl-btn-ghost-dark" href="{{ url_for('scenario_lab', ref=assessment.reference_number) }}">
+            <i class="fa-solid fa-sliders"></i> Simulate What-If Scenarios
+          </a>
+          <a class="sl-btn-ghost-dark" href="{{ url_for('predict_form') }}">
+            <i class="fa-solid fa-plus"></i> New Assessment
+          </a>
+        </div>
+      </div>
 
-	<section class="result-content">
-		<div class="container-fluid px-3 px-lg-4 pb-4 pb-lg-5">
-			<div class="result-grid">
-				<article class="info-card result-card">
-					<div class="card-heading">
-						<span class="card-label"><i class="fa-solid fa-user-check me-2"></i>Applicant Summary</span>
-					</div>
-					<div class="detail-grid">
-						<div class="detail-item"><span>Applicant Name</span><strong>{{ submitted_values.get('Applicant Name', '-') }}</strong></div>
-						<div class="detail-item"><span>Email</span><strong>{{ submitted_values.get('Email Address', '-') }}</strong></div>
-						<div class="detail-item"><span>Phone Number</span><strong>{{ submitted_values.get('Phone Number', '-') }}</strong></div>
-						<div class="detail-item"><span>Age</span><strong>{{ submitted_values.get('Age', '-') }}</strong></div>
-						<div class="detail-item"><span>Gender</span><strong>{{ submitted_values.get('Gender', '-') }}</strong></div>
-						<div class="detail-item"><span>Marital Status</span><strong>{{ submitted_values.get('Marital Status', '-') }}</strong></div>
-						<div class="detail-item"><span>Education</span><strong>{{ submitted_values.get('Education', '-') }}</strong></div>
-						<div class="detail-item"><span>Self Employment</span><strong>{{ submitted_values.get('Self Employment', '-') }}</strong></div>
-						<div class="detail-item"><span>Property Area</span><strong>{{ submitted_values.get('Property Area', '-') }}</strong></div>
-						<div class="detail-item"><span>Dependents</span><strong>{{ submitted_values.get('Dependents', '-') }}</strong></div>
-					</div>
-				</article>
+      <div class="col-lg-4">
+        <div class="sl-score-ring-wrap">
+          <div class="text-uppercase mb-1" style="font-size:0.68rem; letter-spacing:0.1em; color:#94a3b8;">Estimated Model Score</div>
+          <div class="sl-score-big">{{ score_pct }}%</div>
+          <div class="progress my-2" style="height:8px; background:rgba(148,163,184,0.2);">
+            <div class="progress-bar" role="progressbar" style="width: {{ score_pct }}%; background: {% if risk == 'Low Risk' %}#10b981{% elif risk == 'Medium Risk' %}#f59e0b{% else %}#ef4444{% endif %};" aria-valuenow="{{ score_pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+          </div>
+          <div class="d-flex justify-content-center align-items-center gap-2 mt-2">
+            <span class="sl-badge {{ risk_info.get('badge_class', 'sl-badge-neutral') }}">{{ risk }}</span>
+            <span class="mono" style="font-size:0.72rem; color:#94a3b8;">{{ risk_info.get('threshold_rule', '') }}</span>
+          </div>
+          <div class="mt-2" style="font-size:0.7rem; color:#94a3b8;">Model estimate — not a guaranteed approval probability.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
-				<article class="info-card result-card">
-					<div class="card-heading">
-						<span class="card-label"><i class="fa-solid fa-coins me-2"></i>Financial Summary</span>
-					</div>
-					<div class="financial-grid">
-						<div class="finance-pill">
-							<i class="fa-solid fa-wallet"></i>
-							<span>Applicant Income</span>
-							<strong>
-								{% if submitted_values.get('Applicant Income') %}
-									₹{{ "{:,.0f}".format(submitted_values.get('Applicant Income')|float) }}
-								{% else %}
-									-
-								{% endif %}
-							</strong>
-						</div>
-						<div class="finance-pill">
-							<i class="fa-solid fa-people-group"></i>
-							<span>Coapplicant Income</span>
-							<strong>
-								{% if submitted_values.get('Coapplicant Income') %}
-									₹{{ "{:,.0f}".format(submitted_values.get('Coapplicant Income')|float) }}
-								{% else %}
-									-
-								{% endif %}
-							</strong>
-						</div>
-						<div class="finance-pill">
-							<i class="fa-solid fa-indian-rupee-sign"></i>
-							<span>Loan Amount</span>
-							<strong>
-								{% if submitted_values.get('Loan Amount') %}
-									{{ submitted_values.get('Loan Amount') }} (₹{{ "{:,.0f}".format(submitted_values.get('Loan Amount')|float * 1000) }})
-								{% else %}
-									-
-								{% endif %}
-							</strong>
-						</div>
-						<div class="finance-pill"><i class="fa-solid fa-calendar-days"></i><span>Loan Term</span><strong>{{ submitted_values.get('Loan Term', '-') }} Months</strong></div>
-						<div class="finance-pill"><i class="fa-solid fa-shield-halved"></i><span>Credit History</span><strong>{{ submitted_values.get('Credit History', '-') }}</strong></div>
-					</div>
-				</article>
+<section class="sl-section-tight">
+  <div class="container">
+    <!-- Distinction Strip -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label"><span>1. Model Prediction</span><i class="fa-solid fa-microchip text-muted"></i></div>
+          <div class="fw-bold" style="font-size:1.1rem; color:{% if pred == 1 %}var(--sl-low){% else %}var(--sl-high){% endif %};">
+            {{ assessment.result_label }}
+          </div>
+          <div class="sl-kpi-sub">XGBoost binary class ({{ pred }})</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label"><span>2. Risk Category</span><i class="fa-solid fa-shield-halved text-muted"></i></div>
+          <div><span class="sl-badge {{ risk_info.get('badge_class', 'sl-badge-neutral') }} fs-6">{{ risk }}</span></div>
+          <div class="sl-kpi-sub">{{ risk_info.get('threshold_rule', '') }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label"><span>3. Loan / Annual Income</span><i class="fa-solid fa-scale-balanced text-muted"></i></div>
+          <div class="sl-kpi-value" style="font-size:1.45rem;">{% if assessment.loan_to_income_ratio is not none %}{{ "%.2f"|format(assessment.loan_to_income_ratio) }}x{% else %}N/A{% endif %}</div>
+          <div class="sl-kpi-sub">Rule-based financial ratio</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label"><span>4. Illustrative EMI Burden</span><i class="fa-solid fa-percent text-muted"></i></div>
+          <div class="sl-kpi-value" style="font-size:1.45rem;">{% if assessment.emi_to_income_ratio is not none %}{{ "%.1f"|format(assessment.emi_to_income_ratio) }}%{% else %}N/A{% endif %}</div>
+          <div class="sl-kpi-sub">Assumes {{ ind.get('illustrative_rate_pct', 9.5) }}% p.a. (not a quote)</div>
+        </div>
+      </div>
+    </div>
 
-				<article class="info-card result-card">
-					<div class="card-heading">
-						<span class="card-label"><i class="fa-solid fa-chart-line me-2"></i>Prediction Summary</span>
-					</div>
-					<div class="summary-stack">
-						<div class="summary-row"><span>Reference ID</span><strong>{{ reference_number }}</strong></div>
-						<div class="summary-row"><span>Prediction Outcome</span><strong>{{ result }}</strong></div>
-						<div class="summary-row"><span>Evaluation Date</span><strong>{{ prediction_time.strftime('%d %b %Y, %I:%M %p') if prediction_time else 'N/A' }}</strong></div>
-						<div class="summary-row"><span>Application Status</span><strong>{% if prediction == 1 %}Approved{% else %}Needs Review{% endif %}</strong></div>
-					</div>
-				</article>
+    {% if ind.get('scale_warnings') %}
+    <div class="sl-disclaimer-box mb-4">
+      <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Input Distribution Notice:</strong>
+      <ul class="mb-0 mt-1 ps-3">
+        {% for w in ind.get('scale_warnings', []) %}<li>{{ w }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
 
-				<article class="info-card result-card guidance-card">
-					<div class="card-heading">
-						<span class="card-label"><i class="fa-solid fa-lightbulb me-2"></i>Why this result?</span>
-					</div>
-					<ul class="guidance-list {% if prediction == 1 %}approved-list{% else %}rejected-list{% endif %}">
-						{% for reason in reasons %}
-						<li>{{ reason }}</li>
-						{% endfor %}
-					</ul>
-				</article>
+    <!-- Main 2-column Intelligence Grid -->
+    <div class="row g-4">
+      <!-- Exact TreeSHAP Explanation -->
+      <div class="col-lg-7">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-magnifying-glass-chart"></i> Exact TreeSHAP Feature Attribution</h3>
+            <span class="sl-badge sl-badge-neutral">Log-Odds</span>
+          </div>
+          {% if shap.get('available') and shap.get('top_drivers') %}
+          <p class="small text-muted mb-2">
+            Shows how each actual input pushed this specific prediction away from the model's base log-odds margin
+            (<strong class="mono">{{ "%+.3f"|format(shap.get('base_value', 0)) }}</strong>) to the final margin
+            (<strong class="mono">{{ "%+.3f"|format(shap.get('total_margin', 0)) }}</strong>).
+            <span style="color:var(--sl-teal-dark); font-weight:600;">Teal</span> supports approval;
+            <span style="color:var(--sl-high); font-weight:600;">Red</span> increases risk.
+          </p>
+          <div class="sl-chart-box" style="height: 300px;">
+            <canvas id="shapChart"></canvas>
+          </div>
+          <div class="mt-3 pt-2 border-top small text-muted">
+            Method: {{ shap.get('method', 'Exact TreeSHAP') }} — exact Shapley values verified against model log-odds.
+          </div>
+          {% else %}
+          <p class="text-muted small mb-0">TreeSHAP attribution is unavailable for this record.</p>
+          {% endif %}
+        </div>
+      </div>
 
-				<article class="info-card result-card recommendations-card">
-					<div class="card-heading">
-						<span class="card-label"><i class="fa-solid fa-compass me-2"></i>Actionable Suggestions</span>
-					</div>
-					<div class="recommendation-grid">
-						{% for suggestion in suggestions %}
-						<div class="recommendation-item">
-							<i class="fa-solid fa-circle-check"></i>
-							<span>{{ suggestion }}</span>
-						</div>
-						{% endfor %}
-					</div>
-				</article>
-			</div>
+      <!-- Financial Profile & Applicant Summary -->
+      <div class="col-lg-5">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-wallet"></i> Financial &amp; Applicant Profile</h3>
+            <span class="mono small text-muted">v{{ assessment.model_version }}</span>
+          </div>
+          <div class="sl-table-wrap">
+            <table class="sl-table">
+              <tbody>
+                <tr><td class="text-muted">Applicant</td><td class="fw-semibold text-end">{{ assessment.applicant_name or 'Not provided' }}</td></tr>
+                <tr><td class="text-muted">Applicant Income</td><td class="mono fw-semibold text-end">{{ "{:,.0f}".format(assessment.applicant_income) }} / mo</td></tr>
+                <tr><td class="text-muted">Co-applicant Income</td><td class="mono fw-semibold text-end">{{ "{:,.0f}".format(assessment.coapplicant_income) }} / mo</td></tr>
+                <tr><td class="text-muted">Combined Monthly Income</td><td class="mono fw-semibold text-end">{{ "{:,.0f}".format(assessment.applicant_income + assessment.coapplicant_income) }} / mo</td></tr>
+                <tr><td class="text-muted">Loan Amount</td><td class="mono fw-semibold text-end">{{ "{:,.0f}".format(assessment.loan_amount) }}K ({{ "{:,.0f}".format(assessment.loan_amount * 1000) }})</td></tr>
+                <tr><td class="text-muted">Repayment Term</td><td class="mono fw-semibold text-end">{{ "%.0f"|format(assessment.loan_term) }} months</td></tr>
+                <tr><td class="text-muted">Illustrative EMI</td><td class="mono fw-semibold text-end">{% if assessment.estimated_emi is not none %}{{ "{:,.0f}".format(assessment.estimated_emi) }} / mo{% else %}N/A{% endif %}</td></tr>
+                <tr><td class="text-muted">Credit History</td><td class="text-end"><span class="sl-badge {% if assessment.credit_history == 1 %}risk-low{% else %}risk-high{% endif %}">{% if assessment.credit_history == 1 %}Good (1){% else %}Poor (0){% endif %}</span></td></tr>
+                <tr><td class="text-muted">Education / Employment</td><td class="text-end">{{ assessment.education }} · Self-emp: {{ assessment.self_employed }}</td></tr>
+                <tr><td class="text-muted">Household / Area</td><td class="text-end">{{ assessment.married }} · {{ assessment.dependents }} dep · {{ assessment.property_area }}</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
 
-			<div class="info-card result-card mt-4" style="border-left: 4px solid var(--info-warning); background: rgba(245, 158, 11, 0.05); padding: 1.5rem;">
-				<h4 style="font-size: 1rem; color: var(--text-heading); margin-bottom: 0.5rem;"><i class="fa-solid fa-circle-info me-2 text-warning"></i> Disclaimer</h4>
-				<p style="margin: 0; font-size: 0.85rem; color: var(--text-paragraph); line-height: 1.5;">The prediction is generated using a trained Machine Learning model. The reasons and suggestions displayed are general lending guidelines from submitted details. They are not the exact internal reasoning of the ML model. Final loan approval depends on the financial institution.</p>
-			</div>
-		</div>
-	</section>
+      <!-- Rule-Based Decision Intelligence Cards -->
+      <div class="col-md-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-circle-check" style="color:var(--sl-low);"></i> Positive Indicators</h3>
+            <span class="sl-badge risk-low">Rule-Based</span>
+          </div>
+          <ul class="sl-list-clean">
+            {% for item in summary.get('positive_indicators', []) %}
+            <li><i class="fa-solid fa-check text-success mt-1"></i><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
 
-	<footer class="result-footer">
-		<div class="container-fluid px-3 px-lg-4 py-4 py-lg-5">
-			<div class="footer-shell">
-				<div class="footer-brand">
-					<div class="footer-logo"><i class="fa-solid fa-building-columns"></i></div>
-					<div>
-						<strong>Smart Lender</strong>
-						<p>AI Powered Loan Approval System</p>
-					</div>
-				</div>
-				<div class="footer-meta">
-					<span>Generated by Smart Lender</span>
-					<strong>Downloaded on: {{ prediction_time.strftime('%d %b %Y, %I:%M %p') if prediction_time else 'N/A' }}</strong>
-				</div>
-			</div>
-		</div>
-	</footer>
-</div>
+      <div class="col-md-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-circle-exclamation" style="color:var(--sl-high);"></i> Risk Indicators</h3>
+            <span class="sl-badge risk-high">Rule-Based</span>
+          </div>
+          <ul class="sl-list-clean">
+            {% for item in summary.get('risk_indicators', []) %}
+            <li><i class="fa-solid fa-exclamation text-danger mt-1"></i><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-magnifying-glass" style="color:var(--sl-med);"></i> Areas for Additional Review</h3>
+          </div>
+          <ul class="sl-list-clean">
+            {% for item in summary.get('review_areas', []) %}
+            <li><i class="fa-solid fa-arrow-right text-warning mt-1"></i><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="col-md-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-compass"></i> Suggested Next Steps</h3>
+          </div>
+          <ul class="sl-list-clean">
+            {% for item in summary.get('suggestions', []) %}
+            <li><i class="fa-solid fa-circle-chevron-right mt-1" style="color:var(--sl-teal);"></i><span>{{ item }}</span></li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="sl-disclaimer-box mt-4">
+      <strong><i class="fa-solid fa-shield-halved me-1"></i> Important Disclaimer:</strong>
+      {{ summary.get('disclaimer', 'Predictions are decision-support estimates only and do not represent a final bank lending decision.') }}
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% set shap = assessment.shap_data or {} %}
+{% if shap.get('available') and shap.get('top_drivers') %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const drivers = {{ shap.get('top_drivers', []) | tojson }};
+  const canvas = document.getElementById('shapChart');
+  if (!canvas || !drivers.length || typeof Chart === 'undefined') return;
+
+  const labels = drivers.map((d) => `${d.label} (${d.display_value})`);
+  const values = drivers.map((d) => d.shap_value);
+  const bgColors = values.map((v) => v >= 0 ? 'rgba(13, 148, 136, 0.85)' : 'rgba(220, 38, 38, 0.82)');
+
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'SHAP Log-Odds Impact',
+        data: values,
+        backgroundColor: bgColors,
+        borderRadius: 4,
+      }],
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: (ctx) => `${ctx.raw >= 0 ? '+' : ''}${ctx.raw.toFixed(4)} log-odds`,
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { color: '#e2e8f0' },
+          title: { display: true, text: 'Contribution to Log-Odds (negative = risk, positive = approval)', font: { size: 11 } },
+        },
+        y: {
+          grid: { display: false },
+          ticks: { font: { size: 11 }, color: '#334155' },
+        },
+      },
+    },
+  });
+});
+</script>
+{% endif %}
 {% endblock %}

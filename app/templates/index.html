@@ -1,71 +1,95 @@
 {% extends "base.html" %}
-
-{% block title %}Smart Lender | Home{% endblock %}
-
-{% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/home.css') }}">
-{% endblock %}
+{% block title %}Smart Lender — Intelligent Loan Risk Assessment{% endblock %}
 
 {% block content %}
-<div id="home" class="home-page">
-  <section class="hero-section">
-    <div class="container">
-      <div class="row align-items-center g-5 hero-grid">
-        <div class="col-lg-6">
-          <div class="hero-copy">
-            <span class="eyebrow-chip"><i class="fa-solid fa-shield-heart me-2"></i>AI Loan Approval System</span>
-            <h1>AI Powered Loan Approval Prediction</h1>
-            <p class="hero-text">Predict loan eligibility in seconds using Machine Learning. Smart Lender helps users estimate whether a loan application is likely to be approved based on applicant information.</p>
-            <div class="hero-actions d-flex flex-wrap gap-3">
-              <a class="btn btn-primary btn-lg hero-btn" href="{{ url_for('predict_form') }}">Predict Loan</a>
-              <a class="btn btn-outline-light btn-lg hero-btn secondary-btn" href="#understanding">Learn More</a>
-            </div>
-            <div class="hero-trust mt-4">
-              <div class="trust-pill"><i class="fa-solid fa-lock me-2"></i>Secure flow</div>
-              <div class="trust-pill"><i class="fa-solid fa-bolt me-2"></i>Instant result view</div>
-              <div class="trust-pill"><i class="fa-solid fa-circle-check me-2"></i>Clean banking layout</div>
-            </div>
+{% set deployed = model_info.get('deployed_model', {}) %}
+{% set orig = deployed.get('original_reported_metrics', {}) %}
+{% set global_shap = model_info.get('explainability', {}).get('global_importance', []) %}
+{% set ds = model_info.get('dataset', {}) %}
+
+<section class="sl-hero">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-lg-6">
+        <span class="sl-eyebrow">
+          <i class="fa-solid fa-shield-halved"></i> Decision Intelligence · v{{ app_version }}
+        </span>
+        <h1>Smarter Lending Decisions.<br><span class="accent">Explainable Risk Intelligence.</span></h1>
+        <p class="sl-hero-lead">
+          Evaluate loan applications with XGBoost scoring, exact TreeSHAP explanations, configurable risk bands, and what-if scenario simulation in one clean fintech workspace.
+        </p>
+        <div class="d-flex flex-wrap gap-3 align-items-center">
+          <a class="sl-btn-primary sl-btn-lg" href="{{ url_for('predict_form') }}">
+            Assess Loan <i class="fa-solid fa-arrow-right"></i>
+          </a>
+          <a class="sl-btn-ghost-dark sl-btn-lg" href="{{ url_for('how_it_works') }}">
+            How It Works
+          </a>
+        </div>
+
+        <div class="sl-hero-meta">
+          <div class="sl-hero-meta-item">
+            <strong>{{ deployed.get('total_features', 20) }}</strong>
+            <span>Model Features</span>
+          </div>
+          <div class="sl-hero-meta-item">
+            <strong>{{ ds.get('rows', 614) }}</strong>
+            <span>Training Records</span>
+          </div>
+          <div class="sl-hero-meta-item">
+            <strong>{% if orig.get('test_accuracy') is not none %}{{ (orig.get('test_accuracy') * 100)|round(1) }}%{% else %}—{% endif %}</strong>
+            <span>Baseline Test Acc.</span>
+          </div>
+          <div class="sl-hero-meta-item">
+            <strong>TreeSHAP</strong>
+            <span>Exact Attribution</span>
           </div>
         </div>
-        <div class="col-lg-6">
-          <div class="dashboard-illustration" aria-label="Professional banking dashboard illustration">
-            <div class="glass-panel panel-shell">
-              <div class="panel-topbar">
+      </div>
+
+      <div class="col-lg-6">
+        <div class="sl-3d-stage" aria-label="Global TreeSHAP feature attribution preview">
+          <div class="sl-3d-stack">
+            <div class="sl-3d-back-card"></div>
+            <div class="sl-3d-main-card">
+              <div class="d-flex justify-content-between align-items-start mb-3 pb-2 border-bottom border-secondary border-opacity-25">
                 <div>
-                  <span class="panel-label">Loan Review Desk</span>
-                  <h2>Smart Lender</h2>
+                  <div style="font-size:0.68rem; text-transform:uppercase; letter-spacing:0.09em; color:#94a3b8;">Real Dataset Feature Attribution</div>
+                  <div class="fw-bold text-white" style="font-family:var(--sl-font-display); font-size:1.05rem;">Top XGBoost Drivers</div>
                 </div>
-                <div class="panel-status"><i class="fa-solid fa-shield-halved me-2"></i>Secure</div>
+                <span class="sl-eyebrow sl-eyebrow-gold" style="font-size:0.64rem;">TREESHAP</span>
               </div>
-              <div class="panel-grid">
-                <div class="panel-card panel-card-wide">
-                  <div class="panel-card-head">
-                    <i class="fa-solid fa-user-check"></i>
-                    <span>Applicant Details</span>
-                  </div>
-                  <div class="mini-flow">
-                    <div><strong>Form data</strong><span>Collected from the user</span></div>
-                    <div><strong>Validation</strong><span>Checked before scoring</span></div>
+
+              {% set max_imp = (global_shap[0].mean_abs_shap if global_shap else 1.0) %}
+              {% for feat in global_shap[:5] %}
+              {% set pct = ((feat.mean_abs_shap / max_imp) * 100)|round(0)|int if max_imp else 50 %}
+              <div class="sl-preview-bar-row">
+                <span class="text-truncate" style="color:#cbd5e1;" title="{{ feat.label }}">{{ feat.label }}</span>
+                <div class="sl-preview-track">
+                  <div class="{% if feat.mean_shap >= 0 %}sl-preview-fill-pos{% else %}sl-preview-fill-neg{% endif %}" style="width: {{ pct }}%;"></div>
+                </div>
+                <span class="mono text-end" style="color:#94a3b8; font-size:0.72rem;">{{ "%.2f"|format(feat.mean_abs_shap) }}</span>
+              </div>
+              {% endfor %}
+
+              <div class="row g-2 mt-3 pt-2 border-top border-secondary border-opacity-25 text-center">
+                <div class="col-4">
+                  <div class="p-2 rounded" style="background:rgba(5,150,105,0.14); border:1px solid rgba(16,185,129,0.28);">
+                    <div style="font-size:0.62rem; color:#6ee7b7; text-transform:uppercase;">Low Risk</div>
+                    <div class="mono fw-bold text-white" style="font-size:0.84rem;">&ge; {{ risk_low_pct }}%</div>
                   </div>
                 </div>
-                <div class="panel-card">
-                  <div class="panel-card-head">
-                    <i class="fa-solid fa-database"></i>
-                    <span>Data Check</span>
+                <div class="col-4">
+                  <div class="p-2 rounded" style="background:rgba(200,155,60,0.14); border:1px solid rgba(200,155,60,0.3);">
+                    <div style="font-size:0.62rem; color:#fcd34d; text-transform:uppercase;">Medium</div>
+                    <div class="mono fw-bold text-white" style="font-size:0.84rem;">{{ risk_medium_pct }}–{{ risk_low_pct - 1 }}%</div>
                   </div>
-                  <p>Input values are prepared for the model.</p>
                 </div>
-                <div class="panel-card">
-                  <div class="panel-card-head">
-                    <i class="fa-solid fa-brain"></i>
-                    <span>Machine Learning</span>
+                <div class="col-4">
+                  <div class="p-2 rounded" style="background:rgba(220,38,38,0.14); border:1px solid rgba(248,113,113,0.28);">
+                    <div style="font-size:0.62rem; color:#fca5a5; text-transform:uppercase;">High Risk</div>
+                    <div class="mono fw-bold text-white" style="font-size:0.84rem;">&lt; {{ risk_medium_pct }}%</div>
                   </div>
-                  <p>The saved model evaluates the request.</p>
-                </div>
-                <div class="panel-card panel-card-wide result-card">
-                  <div class="result-badge"><i class="fa-solid fa-file-shield me-2"></i>Decision Summary</div>
-                  <h3>Clear outcome screen</h3>
-                  <p>The result page presents the prediction in a simple format that feels familiar to banking users.</p>
                 </div>
               </div>
             </div>
@@ -73,193 +97,61 @@
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-
-
-  <section class="section-block section-muted" id="understanding">
-    <div class="container">
-      <div class="section-heading text-center">
-        <span>What the Application Checks</span>
-        <h2>What the application checks</h2>
+<!-- Compact Platform Overview -->
+<section class="sl-section sl-section-white">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-md-6 col-lg-3">
+        <div class="sl-pillar h-100">
+          <i class="fa-solid fa-gauge-high sl-pillar-icon"></i>
+          <h3 class="h6 fw-bold mb-1">Risk Assessment</h3>
+          <p class="small text-muted mb-2">Model classification, estimated score, Low/Medium/High risk tier, and affordability ratios.</p>
+          <a href="{{ url_for('predict_form') }}" class="small fw-semibold text-decoration-none">Assess Loan &rarr;</a>
+        </div>
       </div>
-      <div class="row g-4 mt-1">
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Applicant Income</h3>
-            <p>Income matters because it helps show if the loan can be repaid on time.</p>
-          </article>
+      <div class="col-md-6 col-lg-3">
+        <div class="sl-pillar h-100">
+          <i class="fa-solid fa-magnifying-glass-chart sl-pillar-icon"></i>
+          <h3 class="h6 fw-bold mb-1">TreeSHAP Explainability</h3>
+          <p class="small text-muted mb-2">Exact per-feature positive and negative log-odds contributions computed directly from XGBoost.</p>
+          <a href="{{ url_for('how_it_works') }}" class="small fw-semibold text-decoration-none">How It Works &rarr;</a>
         </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Loan Amount</h3>
-            <p>Loan amount matters because larger requests can be harder to repay.</p>
-          </article>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="sl-pillar h-100">
+          <i class="fa-solid fa-sliders sl-pillar-icon"></i>
+          <h3 class="h6 fw-bold mb-1">Scenario Lab</h3>
+          <p class="small text-muted mb-2">Compare original applications against adjusted income, loan amount, and repayment terms.</p>
+          <a href="{{ url_for('scenario_lab') }}" class="small fw-semibold text-decoration-none">Open Simulator &rarr;</a>
         </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Credit History</h3>
-            <p>Credit history helps show how the person handled past loans.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Employment</h3>
-            <p>Stable work can support a steady income and better repayment ability.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Property Area</h3>
-            <p>Location is considered because it can affect loan risk in some cases.</p>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-4">
-          <article class="info-card explanation-card">
-            <h3>Dependents</h3>
-            <p>Dependents may affect how much money is available for repayment.</p>
-          </article>
+      </div>
+      <div class="col-md-6 col-lg-3">
+        <div class="sl-pillar h-100">
+          <i class="fa-solid fa-chart-pie sl-pillar-icon"></i>
+          <h3 class="h6 fw-bold mb-1">Analytics &amp; PDF</h3>
+          <p class="small text-muted mb-2">SQLite assessment tracking, 6-model CV benchmarks, and downloadable 2-page PDF reports.</p>
+          <a href="{{ url_for('dashboard') }}" class="small fw-semibold text-decoration-none">View Dashboard &rarr;</a>
         </div>
       </div>
     </div>
-  </section>
+  </div>
+</section>
 
-  <section class="section-block" id="features">
-    <div class="container">
-      <div class="section-heading text-center">
-        <span>Application Features</span>
-        <h2>Useful parts of the user experience</h2>
-      </div>
-      <div class="row g-4 mt-1">
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-wand-magic-sparkles"></i><h3>Loan Prediction</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-clock-rotate-left"></i><h3>Prediction History</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-file-arrow-down"></i><h3>Download Report</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-mobile-screen"></i><h3>Responsive Design</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-square-check"></i><h3>Input Validation</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-gauge-high"></i><h3>Real-Time Results</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-file-circle-check"></i><h3>Decision Summary</h3></article></div>
-        <div class="col-sm-6 col-lg-3"><article class="info-card feature-tile"><i class="fa-solid fa-comments"></i><h3>Suggestions</h3></article></div>
-      </div>
+<!-- Concise Notice Strip -->
+<section class="sl-section-tight">
+  <div class="container">
+    <div class="sl-disclaimer-box d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <span>
+        <strong>Responsible Use:</strong> Smart Lender provides machine learning decision-support estimates only — not bank underwriting decisions or approval guarantees.
+        {% if analytics.totals.total > 0 %}
+        Currently tracking <strong>{{ analytics.totals.total }}</strong> saved assessment(s).
+        {% endif %}
+      </span>
+      <a class="sl-btn-secondary sl-btn-sm flex-shrink-0" href="{{ url_for('history_page') }}">View History</a>
     </div>
-  </section>
-
-  <section class="section-block section-muted" id="faq">
-    <div class="container">
-      <div class="section-heading text-center">
-        <span>Frequently Asked Questions</span>
-        <h2>Simple answers</h2>
-      </div>
-      <div class="accordion faq-accordion mt-4" id="faqAccordion">
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="faqOneHeading">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqOne" aria-expanded="false" aria-controls="faqOne">What is Smart Lender?</button>
-          </h2>
-          <div id="faqOne" class="accordion-collapse collapse" aria-labelledby="faqOneHeading">
-            <div class="accordion-body">Smart Lender is a Flask app that estimates loan eligibility with a machine learning model.</div>
-          </div>
-        </div>
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="faqTwoHeading">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqTwo" aria-expanded="false" aria-controls="faqTwo">How is the prediction generated?</button>
-          </h2>
-          <div id="faqTwo" class="accordion-collapse collapse" aria-labelledby="faqTwoHeading">
-            <div class="accordion-body">The app sends the entered values to the existing model pipeline and shows the returned prediction.</div>
-          </div>
-        </div>
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="faqThreeHeading">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqThree" aria-expanded="false" aria-controls="faqThree">Is this a final bank approval?</button>
-          </h2>
-          <div id="faqThree" class="accordion-collapse collapse" aria-labelledby="faqThreeHeading">
-            <div class="accordion-body">No. It is only a prediction tool. The final decision belongs to the bank or lender.</div>
-          </div>
-        </div>
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="faqFourHeading">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqFour" aria-expanded="false" aria-controls="faqFour">Is my information stored?</button>
-          </h2>
-          <div id="faqFour" class="accordion-collapse collapse" aria-labelledby="faqFourHeading">
-            <div class="accordion-body">This page does not create a user profile. The form values are used for prediction and then the result is shown.</div>
-          </div>
-        </div>
-        <div class="accordion-item">
-          <h2 class="accordion-header" id="faqFiveHeading">
-            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#faqFive" aria-expanded="false" aria-controls="faqFive">Can I download my report?</button>
-          </h2>
-          <div id="faqFive" class="accordion-collapse collapse" aria-labelledby="faqFiveHeading">
-            <div class="accordion-body">If your result page includes a report download option, you can use it there. The home page itself does not create the report.</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section-block" id="contact">
-    <div class="container">
-      <div class="section-heading text-center">
-        <span>Contact</span>
-        <h2>Project links and details</h2>
-      </div>
-      <div class="row g-4 mt-1">
-        <div class="col-md-6 col-xl-3">
-          <article class="info-card contact-card">
-            <i class="fa-brands fa-github"></i>
-            <h3>GitHub</h3>
-            <a href="https://github.com/Sanjuu887/Smart-Lender" target="_blank" rel="noreferrer">Open repository</a>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="info-card contact-card">
-            <i class="fa-brands fa-linkedin"></i>
-            <h3>LinkedIn</h3>
-            <a href="https://www.linkedin.com/in/sanjay-dharmireddi-33b648348/" target="_blank" rel="noreferrer">View profile</a>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="info-card contact-card">
-            <i class="fa-solid fa-envelope"></i>
-            <h3>Email</h3>
-            <a href="mailto:sanjaydharmireddi3@gmail.com">sanjaydharmireddi3@gmail.com</a>
-          </article>
-        </div>
-        <div class="col-md-6 col-xl-3">
-          <article class="info-card contact-card">
-            <i class="fa-solid fa-code-branch"></i>
-            <h3>Project Version</h3>
-            <span>v1.0.0</span>
-          </article>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <footer class="home-footer">
-    <div class="container">
-      <div class="row g-4 align-items-center">
-        <div class="col-lg-5">
-          <div class="footer-brand d-flex align-items-center gap-3">
-            <span class="brand-badge"><i class="fa-solid fa-building-columns"></i></span>
-            <div>
-              <strong>Smart Lender</strong>
-              <p>AI Powered Loan Approval System</p>
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4">
-          <div class="footer-links">
-            <a href="https://github.com/Sanjuu887/Smart-Lender" target="_blank" rel="noreferrer"><i class="fa-brands fa-github me-2"></i>GitHub</a>
-            <a href="https://www.linkedin.com/in/sanjay-dharmireddi-33b648348/" target="_blank" rel="noreferrer"><i class="fa-brands fa-linkedin me-2"></i>LinkedIn</a>
-            <a href="mailto:sanjaydharmireddi3@gmail.com"><i class="fa-solid fa-envelope me-2"></i>Email</a>
-          </div>
-        </div>
-        <div class="col-lg-3 text-lg-end">
-          <div class="footer-meta">
-            <span>Copyright</span>
-            <strong>© 2026 Smart Lender</strong>
-          </div>
-        </div>
-      </div>
-    </div>
-  </footer>
-</div>
+  </div>
+</section>
 {% endblock %}

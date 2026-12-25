@@ -1,0 +1,411 @@
+{% extends "base.html" %}
+{% block title %}Smart Lender — Portfolio & Model Dashboard{% endblock %}
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set totals = analytics.totals %}
+{% set comparison = model_info.get('model_comparison', []) %}
+{% set cal = model_info.get('calibration', {}) %}
+{% set global_shap = model_info.get('explainability', {}).get('global_importance', []) %}
+{% set sel = model_info.get('selection_summary', {}) %}
+
+<div class="sl-page-header">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3">
+      <div>
+        <span class="sl-eyebrow"><i class="fa-solid fa-chart-pie"></i> Analytics &amp; Monitoring</span>
+        <h1>Portfolio Analytics &amp; Model Benchmark</h1>
+        <p>Live metrics aggregated from your SQLite assessment history, paired with reproducible 5-fold cross-validation model evaluation benchmarks.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="sl-btn-ghost-dark" href="{{ url_for('scenario_lab') }}"><i class="fa-solid fa-sliders"></i> Scenario Lab</a>
+        <a class="sl-btn-primary" href="{{ url_for('predict_form') }}"><i class="fa-solid fa-plus"></i> New Assessment</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="sl-section-tight">
+  <div class="container">
+    <!-- SECTION A: Portfolio Analytics from SQLite -->
+    <div class="d-flex align-items-center justify-content-between mb-3">
+      <h2 class="h4 fw-bold mb-0">1. Live Portfolio Analytics (SQLite)</h2>
+      <a class="small fw-semibold text-decoration-none" href="{{ url_for('history_page') }}">Manage All Records &rarr;</a>
+    </div>
+
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label">Total Assessed</div>
+          <div class="sl-kpi-value">{{ totals.total }}</div>
+          <div class="sl-kpi-sub">Real saved SQLite records</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label">Predicted Approved</div>
+          <div class="sl-kpi-value" style="color:var(--sl-low);">{{ totals.approved }}</div>
+          <div class="sl-kpi-sub">{{ totals.approval_rate }}% of assessed</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label">Needs Review / Not Approved</div>
+          <div class="sl-kpi-value" style="color:var(--sl-high);">{{ totals.rejected }}</div>
+          <div class="sl-kpi-sub">Avg. score: {{ totals.avg_score }}%</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="sl-kpi-card">
+          <div class="sl-kpi-label">Avg. Loan Request</div>
+          <div class="sl-kpi-value">{{ totals.avg_loan_amount }}K</div>
+          <div class="sl-kpi-sub">Avg. income: {{ "{:,.0f}".format(totals.avg_total_income) }}</div>
+        </div>
+      </div>
+    </div>
+
+    {% if analytics.has_data %}
+    <div class="row g-4 mb-5">
+      <div class="col-lg-4">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-chart-pie"></i> Risk Distribution</h3></div>
+          <div class="sl-chart-box-sm"><canvas id="riskChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-chart-column"></i> Loan Amount Distribution</h3></div>
+          <div class="sl-chart-box-sm"><canvas id="loanDistChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-layer-group"></i> Income Bracket Trend</h3></div>
+          <div class="sl-chart-box-sm"><canvas id="incomeDistChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-chart-line"></i> Assessments Over Time</h3></div>
+          <div class="sl-chart-box-sm"><canvas id="trendChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-clock-rotate-left"></i> Recent Assessments</h3></div>
+          <div class="sl-table-wrap">
+            <table class="sl-table">
+              <thead><tr><th>Ref</th><th>Loan</th><th>Risk</th><th></th></tr></thead>
+              <tbody>
+                {% for r in analytics.recent_assessments %}
+                <tr>
+                  <td class="mono small">{{ r.reference_number }}</td>
+                  <td class="mono small">{{ "{:,.0f}".format(r.loan_amount) }}K</td>
+                  <td><span class="sl-badge {% if r.risk_category == 'Low Risk' %}risk-low{% elif r.risk_category == 'Medium Risk' %}risk-medium{% else %}risk-high{% endif %}">{{ r.risk_category }}</span></td>
+                  <td class="text-end"><a class="small text-decoration-none fw-semibold" href="{{ url_for('view_assessment', identifier=r.reference_number) }}">View</a></td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="sl-empty-state mb-5">
+      <div class="sl-empty-icon"><i class="fa-solid fa-chart-simple"></i></div>
+      <h3 class="h5 fw-bold">No Assessments Recorded Yet</h3>
+      <p class="text-muted small mx-auto mb-3" style="max-width:48ch;">
+        Smart Lender never fabricates portfolio analytics. Run your first loan risk assessment to populate real charts, risk distributions, and time trends here.
+      </p>
+      <a class="sl-btn-primary" href="{{ url_for('predict_form') }}"><i class="fa-solid fa-bolt"></i> Run First Assessment</a>
+    </div>
+    {% endif %}
+
+    <!-- SECTION B: Real ML Evaluation & Monitoring -->
+    <div id="model-benchmarks" class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2 mb-3 pt-3 border-top">
+      <div>
+        <h2 class="h4 fw-bold mb-1">2. Model Evaluation &amp; Comparison (Real Computed Metrics)</h2>
+        <p class="text-muted small mb-0">Leak-free 80/20 stratified split (<code>random_state=42</code>) + 5-fold Stratified Cross-Validation on <code>data/loan_prediction.csv</code> (n=614).</p>
+      </div>
+      <span class="sl-badge sl-badge-neutral">Active Artifact: XGBoost (Preserved)</span>
+    </div>
+
+    {% if sel %}
+    <div class="sl-card mb-4" style="border-left: 4px solid var(--sl-teal);">
+      <div class="small text-muted">
+        <strong class="text-dark">Selection Transparency:</strong> {{ sel.get('rationale', '') }}
+        Top CV candidate by ROC-AUC: <strong>{{ sel.get('top_cv_candidate') }}</strong> (CV AUC: <span class="mono">{{ "%.3f"|format(sel.get('top_cv_roc_auc', 0)) }}</span>, CV Acc: <span class="mono">{{ "%.1f"|format(sel.get('top_cv_accuracy', 0) * 100) }}%</span>).
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="sl-card mb-4">
+      <div class="sl-card-header">
+        <h3 class="sl-card-title"><i class="fa-solid fa-table"></i> Classifier Benchmark Table</h3>
+        <span class="sl-badge sl-badge-neutral">6 Models Evaluated</span>
+      </div>
+      <div class="sl-table-wrap">
+        <table class="sl-table">
+          <thead>
+            <tr>
+              <th>Model</th>
+              <th>Train Acc</th>
+              <th>Test Acc</th>
+              <th>Gap</th>
+              <th>Precision</th>
+              <th>Recall</th>
+              <th>F1</th>
+              <th>ROC-AUC</th>
+              <th>5-Fold CV Acc</th>
+              <th>5-Fold CV AUC</th>
+              <th>Brier</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for m in comparison %}
+            <tr class="{% if 'Baseline' in m.name %}sl-row-highlight{% endif %}">
+              <td class="fw-semibold text-dark">{{ m.name }}</td>
+              <td class="mono">{{ "%.1f"|format(m.train_accuracy * 100) }}%</td>
+              <td class="mono">{{ "%.1f"|format(m.test_accuracy * 100) }}%</td>
+              <td class="mono">
+                <span class="{% if m.overfitting_gap >= 0.12 %}text-danger fw-bold{% elif m.overfitting_gap >= 0.06 %}text-warning{% else %}text-success{% endif %}">
+                  {{ "%+.1f"|format(m.overfitting_gap * 100) }}%
+                </span>
+              </td>
+              <td class="mono">{{ "%.3f"|format(m.precision) }}</td>
+              <td class="mono">{{ "%.3f"|format(m.recall) }}</td>
+              <td class="mono">{{ "%.3f"|format(m.f1_score) }}</td>
+              <td class="mono">{{ "%.3f"|format(m.roc_auc) }}</td>
+              <td class="mono">{{ "%.1f"|format(m.cv_accuracy_mean * 100) }}%</td>
+              <td class="mono">{{ "%.3f"|format(m.cv_roc_auc_mean) }} &plusmn;{{ "%.3f"|format(m.cv_roc_auc_std) }}</td>
+              <td class="mono">{{ "%.3f"|format(m.brier_score) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+      <div class="col-lg-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-code-compare"></i> Overfitting Audit: Train vs. Test vs. CV Accuracy</h3></div>
+          <div class="sl-chart-box"><canvas id="modelAccChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-wave-square"></i> ROC Curves (Held-Out Stratified Split)</h3></div>
+          <div class="sl-chart-box"><canvas id="rocChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-magnifying-glass-chart"></i> Global TreeSHAP Importance (Mean |SHAP|)</h3></div>
+          <div class="sl-chart-box"><canvas id="globalShapChart"></canvas></div>
+        </div>
+      </div>
+      <div class="col-lg-6">
+        <div class="sl-card h-100">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-bullseye"></i> Probability Calibration (Reliability Curve)</h3>
+            <span class="mono small text-muted">Platt Brier: {{ cal.get('sigmoid_calibrated_brier', '—') }}</span>
+          </div>
+          <div class="sl-chart-box"><canvas id="calChart"></canvas></div>
+          <p class="small text-muted mt-2 mb-0">{{ cal.get('finding', '') }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (typeof Chart === 'undefined') return;
+  const analytics = {{ analytics | tojson }};
+  const modelInfo = {{ model_info | tojson }};
+
+  // Portfolio Charts (only when real SQLite records exist)
+  if (analytics.has_data) {
+    new Chart(document.getElementById('riskChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Low Risk', 'Medium Risk', 'High Risk'],
+        datasets: [{
+          data: [
+            analytics.risk_distribution['Low Risk'] || 0,
+            analytics.risk_distribution['Medium Risk'] || 0,
+            analytics.risk_distribution['High Risk'] || 0,
+          ],
+          backgroundColor: ['#059669', '#d97706', '#dc2626'],
+          borderWidth: 2,
+          borderColor: '#ffffff',
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } },
+    });
+
+    new Chart(document.getElementById('loanDistChart'), {
+      type: 'bar',
+      data: {
+        labels: analytics.loan_distribution.map((d) => d.label),
+        datasets: [{
+          label: 'Applications',
+          data: analytics.loan_distribution.map((d) => d.count),
+          backgroundColor: '#0d9488',
+          borderRadius: 5,
+        }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    new Chart(document.getElementById('incomeDistChart'), {
+      type: 'bar',
+      data: {
+        labels: analytics.income_distribution.map((d) => d.bracket),
+        datasets: [
+          { label: 'Total', data: analytics.income_distribution.map((d) => d.total), backgroundColor: '#cbd5e1', borderRadius: 4 },
+          { label: 'Approved', data: analytics.income_distribution.map((d) => d.approved), backgroundColor: '#0d9488', borderRadius: 4 },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+
+    new Chart(document.getElementById('trendChart'), {
+      type: 'line',
+      data: {
+        labels: analytics.trends.map((t) => t.day),
+        datasets: [
+          { label: 'Total', data: analytics.trends.map((t) => t.total), borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.08)', fill: true, tension: 0.3 },
+          { label: 'Approved', data: analytics.trends.map((t) => t.approved), borderColor: '#059669', tension: 0.3 },
+        ],
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } },
+    });
+  }
+
+  // Model Benchmark Charts
+  const comp = modelInfo.model_comparison || [];
+  if (comp.length) {
+    new Chart(document.getElementById('modelAccChart'), {
+      type: 'bar',
+      data: {
+        labels: comp.map((m) => m.name.replace(' (Baseline)', ' (Base)').replace(' (Regularized)', ' (Reg)')),
+        datasets: [
+          { label: 'Train Acc (%)', data: comp.map((m) => +(m.train_accuracy * 100).toFixed(1)), backgroundColor: '#94a3b8', borderRadius: 3 },
+          { label: 'Test Acc (%)', data: comp.map((m) => +(m.test_accuracy * 100).toFixed(1)), backgroundColor: '#0d9488', borderRadius: 3 },
+          { label: '5-Fold CV Acc (%)', data: comp.map((m) => +(m.cv_accuracy_mean * 100).toFixed(1)), backgroundColor: '#0f172a', borderRadius: 3 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { min: 60, max: 100 } },
+      },
+    });
+
+    const palette = ['#64748b', '#94a3b8', '#0284c7', '#c89b3c', '#dc2626', '#0d9488'];
+    const rocDatasets = comp.map((m, idx) => ({
+      label: `${m.name} (${m.roc_auc.toFixed(3)})`,
+      data: (m.roc_curve || []).map((p) => ({ x: p.fpr, y: p.tpr })),
+      borderColor: palette[idx % palette.length],
+      borderWidth: m.name.includes('XGBoost') ? 2.4 : 1.5,
+      fill: false,
+      pointRadius: 0,
+      tension: 0.1,
+    }));
+    rocDatasets.push({
+      label: 'Random (0.500)',
+      data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+      borderColor: '#cbd5e1',
+      borderDash: [5, 5],
+      pointRadius: 0,
+    });
+
+    new Chart(document.getElementById('rocChart'), {
+      type: 'line',
+      data: { datasets: rocDatasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'False Positive Rate' } },
+          y: { min: 0, max: 1, title: { display: true, text: 'True Positive Rate' } },
+        },
+        plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } },
+      },
+    });
+  }
+
+  // Global SHAP Chart
+  const gShap = (modelInfo.explainability && modelInfo.explainability.global_importance) || [];
+  if (gShap.length) {
+    new Chart(document.getElementById('globalShapChart'), {
+      type: 'bar',
+      data: {
+        labels: gShap.slice(0, 10).map((f) => f.label),
+        datasets: [{
+          label: 'Mean |TreeSHAP|',
+          data: gShap.slice(0, 10).map((f) => f.mean_abs_shap),
+          backgroundColor: '#0d9488',
+          borderRadius: 4,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+      },
+    });
+  }
+
+  // Calibration Reliability Curve
+  const cal = modelInfo.calibration || {};
+  if ((cal.reliability_curve_raw || []).length) {
+    new Chart(document.getElementById('calChart'), {
+      type: 'line',
+      data: {
+        datasets: [
+          {
+            label: `Raw XGBoost (Brier ${cal.raw_xgboost_brier})`,
+            data: cal.reliability_curve_raw.map((p) => ({ x: p.mean_predicted, y: p.actual_rate })),
+            borderColor: '#dc2626',
+            backgroundColor: '#dc2626',
+            tension: 0.2,
+          },
+          {
+            label: `Platt Sigmoid (Brier ${cal.sigmoid_calibrated_brier})`,
+            data: (cal.reliability_curve_sigmoid || []).map((p) => ({ x: p.mean_predicted, y: p.actual_rate })),
+            borderColor: '#0d9488',
+            backgroundColor: '#0d9488',
+            tension: 0.2,
+          },
+          {
+            label: 'Perfect Calibration',
+            data: [{ x: 0, y: 0 }, { x: 1, y: 1 }],
+            borderColor: '#94a3b8',
+            borderDash: [5, 5],
+            pointRadius: 0,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'Mean Predicted Score' } },
+          y: { min: 0, max: 1, title: { display: true, text: 'Observed Approval Rate' } },
+        },
+        plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+      },
+    });
+  }
+});
+</script>
+{% endblock %}

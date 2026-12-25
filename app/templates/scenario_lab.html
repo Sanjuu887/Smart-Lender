@@ -1,0 +1,416 @@
+{% extends "base.html" %}
+{% block title %}Smart Lender — Scenario Lab (What-If Simulator){% endblock %}
+{% block extra_head %}
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="sl-page-header">
+  <div class="container">
+    <span class="sl-eyebrow sl-eyebrow-gold"><i class="fa-solid fa-sliders"></i> Interactive What-If Analysis</span>
+    <h1>Loan Scenario Lab</h1>
+    <p>Compare an original application against alternative income, loan amount, and repayment term scenarios using the exact same preserved XGBoost pipeline — without retraining or altering unrelated attributes.</p>
+  </div>
+</div>
+
+<section class="sl-section-tight">
+  <div class="container">
+    {% if recent_assessments %}
+    <div class="sl-card mb-4 py-2 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div class="small text-muted"><i class="fa-solid fa-database me-1"></i> Load a saved SQLite assessment as your baseline:</div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for r in recent_assessments[:5] %}
+        <a class="sl-badge {% if seed_assessment and seed_assessment.reference_number == r.reference_number %}risk-low{% else %}sl-badge-neutral{% endif %} text-decoration-none"
+           href="{{ url_for('scenario_lab', ref=r.reference_number) }}">
+          {{ r.reference_number }} ({{ "{:,.0f}".format(r.loan_amount) }}K)
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+
+    {% set base_gender = seed_assessment.gender if seed_assessment else 'Male' %}
+    {% set base_married = seed_assessment.married if seed_assessment else 'Yes' %}
+    {% set base_dep = seed_assessment.dependents if seed_assessment else '1' %}
+    {% set base_edu = seed_assessment.education if seed_assessment else 'Graduate' %}
+    {% set base_self = seed_assessment.self_employed if seed_assessment else 'No' %}
+    {% set base_area = seed_assessment.property_area if seed_assessment else 'Semiurban' %}
+    {% set base_credit = seed_assessment.credit_history if seed_assessment else 1 %}
+    {% set base_inc = seed_assessment.applicant_income|int if seed_assessment else 4500 %}
+    {% set base_coinc = seed_assessment.coapplicant_income|int if seed_assessment else 1200 %}
+    {% set base_loan = seed_assessment.loan_amount|int if seed_assessment else 150 %}
+    {% set base_term = seed_assessment.loan_term|int if seed_assessment else 360 %}
+
+    <div class="row g-4">
+      <!-- Left: Controls -->
+      <div class="col-lg-5">
+        <div class="sl-card mb-3">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-lock"></i> Locked Baseline Profile</h3>
+            <span class="sl-badge sl-badge-neutral">{% if seed_assessment %}{{ seed_assessment.reference_number }}{% else %}Editable Default{% endif %}</span>
+          </div>
+          <div class="row g-2 small">
+            <div class="col-6">
+              <label class="form-label mb-1">Credit History</label>
+              <select class="form-select form-select-sm" id="baseCredit">
+                <option value="1" {% if base_credit == 1 %}selected{% endif %}>Good (1)</option>
+                <option value="0" {% if base_credit == 0 %}selected{% endif %}>Poor (0)</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label mb-1">Property Area</label>
+              <select class="form-select form-select-sm" id="baseArea">
+                <option value="Semiurban" {% if base_area == 'Semiurban' %}selected{% endif %}>Semiurban</option>
+                <option value="Urban" {% if base_area == 'Urban' %}selected{% endif %}>Urban</option>
+                <option value="Rural" {% if base_area == 'Rural' %}selected{% endif %}>Rural</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label mb-1">Married</label>
+              <select class="form-select form-select-sm" id="baseMarried">
+                <option value="Yes" {% if base_married == 'Yes' %}selected{% endif %}>Yes</option>
+                <option value="No" {% if base_married == 'No' %}selected{% endif %}>No</option>
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label mb-1">Education</label>
+              <select class="form-select form-select-sm" id="baseEdu">
+                <option value="Graduate" {% if base_edu == 'Graduate' %}selected{% endif %}>Graduate</option>
+                <option value="Not Graduate" {% if base_edu == 'Not Graduate' %}selected{% endif %}>Not Graduate</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label mb-1">Gender</label>
+              <select class="form-select form-select-sm" id="baseGender">
+                <option value="Male" {% if base_gender == 'Male' %}selected{% endif %}>Male</option>
+                <option value="Female" {% if base_gender == 'Female' %}selected{% endif %}>Female</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label mb-1">Dependents</label>
+              <select class="form-select form-select-sm" id="baseDep">
+                <option value="0" {% if base_dep == '0' %}selected{% endif %}>0</option>
+                <option value="1" {% if base_dep == '1' %}selected{% endif %}>1</option>
+                <option value="2" {% if base_dep == '2' %}selected{% endif %}>2</option>
+                <option value="3+" {% if base_dep == '3+' %}selected{% endif %}>3+</option>
+              </select>
+            </div>
+            <div class="col-4">
+              <label class="form-label mb-1">Self-Emp.</label>
+              <select class="form-select form-select-sm" id="baseSelf">
+                <option value="No" {% if base_self == 'No' %}selected{% endif %}>No</option>
+                <option value="Yes" {% if base_self == 'Yes' %}selected{% endif %}>Yes</option>
+              </select>
+            </div>
+          </div>
+          <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 small text-muted mono">
+            <span>Base Income: <strong id="lblBaseInc">{{ base_inc }}</strong></span> ·
+            <span>Co-app: <strong id="lblBaseCo">{{ base_coinc }}</strong></span> ·
+            <span>Loan: <strong id="lblBaseLoan">{{ base_loan }}K</strong></span> ·
+            <span>Term: <strong id="lblBaseTerm">{{ base_term }}m</strong></span>
+          </div>
+        </div>
+
+        <div class="sl-card">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-sliders"></i> Adjust Scenario Parameters</h3>
+            <button class="sl-btn-secondary sl-btn-sm" id="resetScenarioBtn" type="button">Reset</button>
+          </div>
+
+          <div class="sl-slider-group">
+            <div class="sl-slider-head">
+              <label class="form-label mb-0" for="scenIncome">Applicant Monthly Income</label>
+              <span class="sl-slider-val" id="valScenIncome">{{ base_inc }}</span>
+            </div>
+            <input type="range" class="form-range" id="scenIncome" min="1000" max="25000" step="250" value="{{ [base_inc, 25000]|min }}">
+          </div>
+
+          <div class="sl-slider-group">
+            <div class="sl-slider-head">
+              <label class="form-label mb-0" for="scenCoIncome">Co-applicant Monthly Income</label>
+              <span class="sl-slider-val" id="valScenCoIncome">{{ base_coinc }}</span>
+            </div>
+            <input type="range" class="form-range" id="scenCoIncome" min="0" max="15000" step="250" value="{{ [base_coinc, 15000]|min }}">
+          </div>
+
+          <div class="sl-slider-group">
+            <div class="sl-slider-head">
+              <label class="form-label mb-0" for="scenLoan">Requested Loan Amount (Thousands)</label>
+              <span class="sl-slider-val" id="valScenLoan">{{ base_loan }}K</span>
+            </div>
+            <input type="range" class="form-range" id="scenLoan" min="20" max="600" step="5" value="{{ [base_loan, 600]|min }}">
+          </div>
+
+          <div class="sl-slider-group mb-3">
+            <div class="sl-slider-head">
+              <label class="form-label mb-0" for="scenTerm">Repayment Term (Months)</label>
+              <span class="sl-slider-val" id="valScenTerm">{{ base_term }} mo</span>
+            </div>
+            <select class="form-select mono" id="scenTerm">
+              {% for t in [36, 60, 120, 180, 240, 300, 360, 480] %}
+              <option value="{{ t }}" {% if t == base_term %}selected{% endif %}>{{ t }} Months ({{ (t/12)|round(0)|int }} yrs)</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <button class="sl-btn-primary w-100" id="runSimBtn" type="button">
+            <i class="fa-solid fa-play"></i> Compare Scenario
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Live Comparison Output -->
+      <div class="col-lg-7">
+        <div class="alert alert-danger d-none" id="simError"></div>
+
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="sl-kpi-card">
+              <div class="sl-kpi-label">Original Score</div>
+              <div class="sl-kpi-value" id="origScoreVal">—</div>
+              <div class="mt-2"><span class="sl-badge sl-badge-neutral" id="origRiskBadge">—</span></div>
+              <div class="sl-kpi-sub mt-1" id="origPredLbl">—</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="sl-kpi-card" style="border-color: var(--sl-teal-border);">
+              <div class="sl-kpi-label">Scenario Score</div>
+              <div class="sl-kpi-value" id="scenScoreVal">—</div>
+              <div class="mt-2"><span class="sl-badge sl-badge-neutral" id="scenRiskBadge">—</span></div>
+              <div class="sl-kpi-sub mt-1" id="scenPredLbl">—</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="sl-kpi-card">
+              <div class="sl-kpi-label">Score Change (&Delta;)</div>
+              <div class="sl-kpi-value" id="deltaVal">—</div>
+              <div class="sl-kpi-sub mt-2" id="shiftSummary">Adjust sliders to compare</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sl-card mb-4">
+          <div class="sl-card-header">
+            <h3 class="sl-card-title"><i class="fa-solid fa-chart-column"></i> Original vs. Scenario Comparison</h3>
+            <span class="sl-badge sl-badge-neutral">Same XGBoost Model</span>
+          </div>
+          <div class="sl-chart-box-sm"><canvas id="simChart"></canvas></div>
+        </div>
+
+        <div class="sl-card mb-3">
+          <div class="sl-card-header"><h3 class="sl-card-title"><i class="fa-solid fa-right-left"></i> Input Differences</h3></div>
+          <div class="sl-table-wrap">
+            <table class="sl-table">
+              <thead><tr><th>Input Field</th><th>Original</th><th>Scenario</th><th>Change</th></tr></thead>
+              <tbody id="diffTableBody">
+                <tr><td colspan="4" class="text-muted text-center py-3">Running initial baseline comparison…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="sl-disclaimer-box">
+          <strong>Important:</strong> Simulated results are model estimates produced by running your modified inputs through the preserved XGBoost pipeline without retraining. They do not guarantee that a bank will approve a modified loan application.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+{% set base_inc = seed_assessment.applicant_income|int if seed_assessment else 4500 %}
+{% set base_coinc = seed_assessment.coapplicant_income|int if seed_assessment else 1200 %}
+{% set base_loan = seed_assessment.loan_amount|int if seed_assessment else 150 %}
+{% set base_term = seed_assessment.loan_term|int if seed_assessment else 360 %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const baseline = {
+    ApplicantIncome: {{ base_inc }},
+    CoapplicantIncome: {{ base_coinc }},
+    LoanAmount: {{ base_loan }},
+    Loan_Amount_Term: {{ base_term }},
+  };
+
+  const els = {
+    baseCredit: document.getElementById('baseCredit'),
+    baseArea: document.getElementById('baseArea'),
+    baseMarried: document.getElementById('baseMarried'),
+    baseEdu: document.getElementById('baseEdu'),
+    baseGender: document.getElementById('baseGender'),
+    baseDep: document.getElementById('baseDep'),
+    baseSelf: document.getElementById('baseSelf'),
+    scenIncome: document.getElementById('scenIncome'),
+    scenCoIncome: document.getElementById('scenCoIncome'),
+    scenLoan: document.getElementById('scenLoan'),
+    scenTerm: document.getElementById('scenTerm'),
+    valScenIncome: document.getElementById('valScenIncome'),
+    valScenCoIncome: document.getElementById('valScenCoIncome'),
+    valScenLoan: document.getElementById('valScenLoan'),
+    valScenTerm: document.getElementById('valScenTerm'),
+    runSimBtn: document.getElementById('runSimBtn'),
+    resetBtn: document.getElementById('resetScenarioBtn'),
+    simError: document.getElementById('simError'),
+    origScoreVal: document.getElementById('origScoreVal'),
+    scenScoreVal: document.getElementById('scenScoreVal'),
+    deltaVal: document.getElementById('deltaVal'),
+    origRiskBadge: document.getElementById('origRiskBadge'),
+    scenRiskBadge: document.getElementById('scenRiskBadge'),
+    origPredLbl: document.getElementById('origPredLbl'),
+    scenPredLbl: document.getElementById('scenPredLbl'),
+    shiftSummary: document.getElementById('shiftSummary'),
+    diffBody: document.getElementById('diffTableBody'),
+  };
+
+  let simChart = null;
+  const syncLabels = () => {
+    els.valScenIncome.textContent = Number(els.scenIncome.value).toLocaleString();
+    els.valScenCoIncome.textContent = Number(els.scenCoIncome.value).toLocaleString();
+    els.valScenLoan.textContent = `${Number(els.scenLoan.value).toLocaleString()}K`;
+    els.valScenTerm.textContent = `${els.scenTerm.value} mo`;
+  };
+
+  const renderChart = (orig, scen) => {
+    const canvas = document.getElementById('simChart');
+    if (!canvas || typeof Chart === 'undefined') return;
+    const data = {
+      labels: ['Model Score (%)', 'EMI / Income (%)', 'Loan / Annual Income (x10)'],
+      datasets: [
+        {
+          label: 'Original',
+          data: [
+            orig.score_pct,
+            orig.indicators.emi_to_income_pct || 0,
+            +((orig.indicators.loan_to_annual_income_ratio || 0) * 10).toFixed(1),
+          ],
+          backgroundColor: '#64748b',
+          borderRadius: 5,
+        },
+        {
+          label: 'Scenario',
+          data: [
+            scen.score_pct,
+            scen.indicators.emi_to_income_pct || 0,
+            +((scen.indicators.loan_to_annual_income_ratio || 0) * 10).toFixed(1),
+          ],
+          backgroundColor: '#0d9488',
+          borderRadius: 5,
+        },
+      ],
+    };
+    if (simChart) {
+      simChart.data = data;
+      simChart.update();
+    } else {
+      simChart = new Chart(canvas, {
+        type: 'bar',
+        data,
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } },
+          plugins: { legend: { position: 'bottom' } },
+        },
+      });
+    }
+  };
+
+  const runSimulation = async () => {
+    els.simError.classList.add('d-none');
+    const shared = {
+      Gender: els.baseGender.value,
+      Married: els.baseMarried.value,
+      Dependents: els.baseDep.value,
+      Education: els.baseEdu.value,
+      Self_Employed: els.baseSelf.value,
+      Property_Area: els.baseArea.value,
+      Credit_History: Number(els.baseCredit.value),
+    };
+
+    const payload = {
+      original: { ...shared, ...baseline },
+      scenario: {
+        ApplicantIncome: Number(els.scenIncome.value),
+        CoapplicantIncome: Number(els.scenCoIncome.value),
+        LoanAmount: Number(els.scenLoan.value),
+        Loan_Amount_Term: Number(els.scenTerm.value),
+      },
+    };
+
+    try {
+      const res = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'Simulation failed.');
+
+      const { original, scenario, comparison } = json;
+      els.origScoreVal.textContent = `${original.score_pct.toFixed(1)}%`;
+      els.scenScoreVal.textContent = `${scenario.score_pct.toFixed(1)}%`;
+
+      els.origRiskBadge.textContent = original.risk.category;
+      els.origRiskBadge.className = `sl-badge ${original.risk.badge_class}`;
+      els.scenRiskBadge.textContent = scenario.risk.category;
+      els.scenRiskBadge.className = `sl-badge ${scenario.risk.badge_class}`;
+
+      els.origPredLbl.textContent = original.result;
+      els.scenPredLbl.textContent = scenario.result;
+
+      const delta = comparison.score_delta_pct;
+      els.deltaVal.textContent = `${delta > 0 ? '+' : ''}${delta.toFixed(1)} pp`;
+      els.deltaVal.className = `sl-kpi-value ${delta > 0.05 ? 'sl-delta-positive' : (delta < -0.05 ? 'sl-delta-negative' : 'sl-delta-neutral')}`;
+
+      if (comparison.prediction_changed) {
+        els.shiftSummary.textContent = `Prediction flipped to ${scenario.result}`;
+      } else if (comparison.risk_changed) {
+        els.shiftSummary.textContent = `Risk tier shifted: ${original.risk.category} → ${scenario.risk.category}`;
+      } else {
+        els.shiftSummary.textContent = 'Same risk tier and predicted class';
+      }
+
+      els.diffBody.innerHTML = comparison.input_diffs.map((d) => {
+        const deltaStr = d.changed ? `${d.delta > 0 ? '+' : ''}${d.delta.toLocaleString()}` : 'No change';
+        const cls = d.changed ? 'fw-semibold text-dark' : 'text-muted';
+        return `<tr class="${d.changed ? 'sl-row-highlight' : ''}">
+          <td>${d.label}</td>
+          <td class="mono">${d.original.toLocaleString()}</td>
+          <td class="mono ${cls}">${d.scenario.toLocaleString()}</td>
+          <td class="mono ${cls}">${deltaStr}</td>
+        </tr>`;
+      }).join('');
+
+      renderChart(original, scenario);
+    } catch (err) {
+      els.simError.textContent = err.message;
+      els.simError.classList.remove('d-none');
+    }
+  };
+
+  let timer = null;
+  const debouncedRun = () => {
+    syncLabels();
+    window.clearTimeout(timer);
+    timer = window.setTimeout(runSimulation, 220);
+  };
+
+  [els.scenIncome, els.scenCoIncome, els.scenLoan].forEach((el) => el.addEventListener('input', debouncedRun));
+  [els.scenTerm, els.baseCredit, els.baseArea, els.baseMarried, els.baseEdu, els.baseGender, els.baseDep, els.baseSelf]
+    .forEach((el) => el.addEventListener('change', debouncedRun));
+
+  els.runSimBtn.addEventListener('click', runSimulation);
+  els.resetBtn.addEventListener('click', () => {
+    els.scenIncome.value = Math.min(baseline.ApplicantIncome, 25000);
+    els.scenCoIncome.value = Math.min(baseline.CoapplicantIncome, 15000);
+    els.scenLoan.value = Math.min(baseline.LoanAmount, 600);
+    els.scenTerm.value = baseline.Loan_Amount_Term;
+    syncLabels();
+    runSimulation();
+  });
+
+  syncLabels();
+  runSimulation();
+});
+</script>
+{% endblock %}

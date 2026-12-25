@@ -1,29 +1,22 @@
 {% extends "base.html" %}
-{% block title %}Smart Lender | Error{% endblock %}
-{% block extra_head %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/result.css') }}">
-{% endblock %}
-{% block content %}
-<div class="result-page rejected-page">
-    <section class="result-hero">
-        <div class="container-fluid px-3 px-lg-4 py-4 py-lg-5">
-            <div class="result-banner rejected">
-                <div class="banner-copy">
-                    <span class="banner-chip"><i class="fa-solid fa-triangle-exclamation me-2"></i>Request Error</span>
-                    <h1><i class="fa-solid fa-circle-exclamation me-2"></i>Something went wrong</h1>
-                    <p class="banner-subtitle">{{ error_message or "We couldn't complete your request. Please try again." }}</p>
-                </div>
-                <div class="banner-meta">
-                    <div class="meta-pill"><span>Status</span><strong>Error</strong></div>
-                    <div class="meta-pill"><span>Action</span><strong>Review and retry</strong></div>
-                </div>
-            </div>
+{% block title %}Smart Lender — Error {{ status_code or '' }}{% endblock %}
 
-            <div class="result-actions">
-                <a class="btn btn-primary action-btn" href="{{ url_for('index') }}"><i class="fa-solid fa-house me-2"></i>Home</a>
-                <a class="btn btn-outline-light action-btn" href="{{ url_for('predict_form') }}"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Back</a>
-            </div>
-        </div>
-    </section>
-</div>
+{% block content %}
+<section class="sl-section">
+  <div class="container">
+    <div class="sl-empty-state mx-auto" style="max-width: 580px;">
+      <div class="sl-empty-icon" style="background: var(--sl-high-bg); color: var(--sl-high);">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h1 class="h3 fw-bold mb-2">
+        {% if status_code == 404 %}Page Not Found{% else %}Unable to Process Request{% endif %}
+      </h1>
+      <p class="text-muted mb-4">{{ error_message or "An unexpected error occurred. Please review your input and try again." }}</p>
+      <div class="d-flex justify-content-center gap-2 flex-wrap">
+        <a class="sl-btn-primary" href="{{ url_for('predict_form') }}"><i class="fa-solid fa-sliders"></i> Assess Loan</a>
+        <a class="sl-btn-secondary" href="{{ url_for('index') }}"><i class="fa-solid fa-house"></i> Return Home</a>
+      </div>
+    </div>
+  </div>
+</section>
 {% endblock %}

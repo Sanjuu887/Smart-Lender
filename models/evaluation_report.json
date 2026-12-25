@@ -1,0 +1,1380 @@
+{
+  "model_version": "2.0.0",
+  "deployed_model": {
+    "algorithm": "XGBoost",
+    "artifact_path": "models/best_model.pkl",
+    "scaler_path": "models/scaler.pkl",
+    "total_features": 20,
+    "original_training_timestamp": "2026-07-03T15:31:21",
+    "original_reported_metrics": {
+      "train_accuracy": 0.9878,
+      "test_accuracy": 0.7561,
+      "precision": 0.75,
+      "recall": 0.9375,
+      "f1_score": 0.8333,
+      "roc_auc": 0.7491
+    },
+    "re_evaluated_on_stratified_split": {
+      "name": "XGBoost (Baseline)",
+      "notes": "Matches the preserved production artifact hyperparameters (default max_depth=6).",
+      "train_accuracy": 0.9796,
+      "test_accuracy": 0.7967,
+      "overfitting_gap": 0.1829,
+      "overfitting_status": "High overfitting risk",
+      "precision": 0.8409,
+      "recall": 0.8706,
+      "f1_score": 0.8555,
+      "roc_auc": 0.7783,
+      "brier_score": 0.1568,
+      "cv_accuracy_mean": 0.7671,
+      "cv_accuracy_std": 0.0212,
+      "cv_roc_auc_mean": 0.7458,
+      "cv_roc_auc_std": 0.0365,
+      "cv_f1_mean": 0.842,
+      "confusion_matrix": {
+        "tn": 24,
+        "fp": 14,
+        "fn": 11,
+        "tp": 74
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0706
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.0706
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.0824
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1647
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.1647
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.2235
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.2941
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.2941
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.3412
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.3412
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.4353
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5412
+        },
+        {
+          "fpr": 0.2368,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.6118
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.6118
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.8235
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8941
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9294
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9294
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.4474,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.6579,
+          "tpr": 0.9765
+        },
+        {
+          "fpr": 0.6579,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9737,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ],
+      "train_samples": 491,
+      "test_samples": 123,
+      "note": "Reproduced leak-free using the same XGBoost hyperparameters on a fresh 80/20 stratified split (random_state=42)."
+    }
+  },
+  "selection_summary": {
+    "deployed_algorithm": "XGBoost (Preserved Baseline Artifact)",
+    "top_cv_candidate": "Logistic Regression",
+    "top_cv_roc_auc": 0.7506,
+    "top_cv_accuracy": 0.803,
+    "rationale": "The original trained XGBoost artifact (models/best_model.pkl) is preserved to maintain full backward compatibility with the existing feature order, scaler, and prediction workflow. Parallel 5-fold stratified cross-validation compares Logistic Regression, Decision Tree, Random Forest, Gradient Boosting, Baseline XGBoost, and Regularized XGBoost transparently, highlighting the baseline's train/test overfitting gap."
+  },
+  "model_comparison": [
+    {
+      "name": "Logistic Regression",
+      "notes": "Linear baseline with L2 regularization. Strong CV stability and low overfitting.",
+      "train_accuracy": 0.8004,
+      "test_accuracy": 0.8618,
+      "overfitting_gap": -0.0614,
+      "overfitting_status": "Well generalized",
+      "precision": 0.84,
+      "recall": 0.9882,
+      "f1_score": 0.9081,
+      "roc_auc": 0.852,
+      "brier_score": 0.1165,
+      "cv_accuracy_mean": 0.803,
+      "cv_accuracy_std": 0.0251,
+      "cv_roc_auc_mean": 0.7506,
+      "cv_roc_auc_std": 0.0247,
+      "cv_f1_mean": 0.8714,
+      "confusion_matrix": {
+        "tn": 22,
+        "fp": 16,
+        "fn": 1,
+        "tp": 84
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0588
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.0588
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.2824
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.2824
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.4471
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.4471
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.5647
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.5647
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.5765
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.5765
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.6471
+        },
+        {
+          "fpr": 0.2368,
+          "tpr": 0.6471
+        },
+        {
+          "fpr": 0.2368,
+          "tpr": 0.7765
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.7765
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.8
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.8
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.8941
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.8941
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.9059
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.9059
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9765
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9765
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.8947,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.8947,
+          "tpr": 1.0
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Decision Tree",
+      "notes": "Depth-limited interpretable single tree.",
+      "train_accuracy": 0.8065,
+      "test_accuracy": 0.8211,
+      "overfitting_gap": -0.0146,
+      "overfitting_status": "Well generalized",
+      "precision": 0.8316,
+      "recall": 0.9294,
+      "f1_score": 0.8778,
+      "roc_auc": 0.7729,
+      "brier_score": 0.1436,
+      "cv_accuracy_mean": 0.7932,
+      "cv_accuracy_std": 0.022,
+      "cv_roc_auc_mean": 0.7193,
+      "cv_roc_auc_std": 0.0307,
+      "cv_f1_mean": 0.8642,
+      "confusion_matrix": {
+        "tn": 22,
+        "fp": 16,
+        "fn": 6,
+        "tp": 79
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.2588
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.3294
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.4588
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.6353
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.6824
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.7647
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9294
+        },
+        {
+          "fpr": 0.4474,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.5526,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.6053,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.7105,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Random Forest",
+      "notes": "Bagged ensemble with constrained depth to reduce variance.",
+      "train_accuracy": 0.8045,
+      "test_accuracy": 0.8537,
+      "overfitting_gap": -0.0492,
+      "overfitting_status": "Well generalized",
+      "precision": 0.8317,
+      "recall": 0.9882,
+      "f1_score": 0.9032,
+      "roc_auc": 0.7969,
+      "brier_score": 0.1444,
+      "cv_accuracy_mean": 0.8095,
+      "cv_accuracy_std": 0.02,
+      "cv_roc_auc_mean": 0.7455,
+      "cv_roc_auc_std": 0.0207,
+      "cv_f1_mean": 0.8762,
+      "confusion_matrix": {
+        "tn": 21,
+        "fp": 17,
+        "fn": 1,
+        "tp": 84
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.1294
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1294
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1412
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1412
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.2
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.2
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.2353
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.4
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.4
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.4235
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.4235
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.5294
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5294
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5529
+        },
+        {
+          "fpr": 0.2368,
+          "tpr": 0.5765
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.5765
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.7176
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.7176
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8941
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.4474,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.4474,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9737,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    {
+      "name": "Gradient Boosting",
+      "notes": "Shallow sequentially boosted trees with conservative learning rate.",
+      "train_accuracy": 0.8411,
+      "test_accuracy": 0.8211,
+      "overfitting_gap": 0.02,
+      "overfitting_status": "Well generalized",
+      "precision": 0.8182,
+      "recall": 0.9529,
+      "f1_score": 0.8804,
+      "roc_auc": 0.7636,
+      "brier_score": 0.1419,
+      "cv_accuracy_mean": 0.785,
+      "cv_accuracy_std": 0.0236,
+      "cv_roc_auc_mean": 0.7321,
+      "cv_roc_auc_std": 0.045,
+      "cv_f1_mean": 0.8579,
+      "confusion_matrix": {
+        "tn": 20,
+        "fp": 18,
+        "fn": 4,
+        "tp": 81
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0353
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0588
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1412
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1529
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1529
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.2118
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.2588
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.2588
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.3529
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.3647
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.3765
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.4118
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.4118
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.4588
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.5059
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5412
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.5412
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.6
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.6471
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.6706
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.7176
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9412
+        },
+        {
+          "fpr": 0.4737,
+          "tpr": 0.9412
+        },
+        {
+          "fpr": 0.5263,
+          "tpr": 0.9765
+        },
+        {
+          "fpr": 0.5263,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9211,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    {
+      "name": "XGBoost (Baseline)",
+      "notes": "Matches the preserved production artifact hyperparameters (default max_depth=6).",
+      "train_accuracy": 0.9796,
+      "test_accuracy": 0.7967,
+      "overfitting_gap": 0.1829,
+      "overfitting_status": "High overfitting risk",
+      "precision": 0.8409,
+      "recall": 0.8706,
+      "f1_score": 0.8555,
+      "roc_auc": 0.7783,
+      "brier_score": 0.1568,
+      "cv_accuracy_mean": 0.7671,
+      "cv_accuracy_std": 0.0212,
+      "cv_roc_auc_mean": 0.7458,
+      "cv_roc_auc_std": 0.0365,
+      "cv_f1_mean": 0.842,
+      "confusion_matrix": {
+        "tn": 24,
+        "fp": 14,
+        "fn": 11,
+        "tp": 74
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0706
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.0706
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.0824
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1647
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.1647
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.2235
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.2941
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.2941
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.3412
+        },
+        {
+          "fpr": 0.1579,
+          "tpr": 0.3412
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.4353
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5412
+        },
+        {
+          "fpr": 0.2368,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5882
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.6118
+        },
+        {
+          "fpr": 0.3158,
+          "tpr": 0.6118
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.8235
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8471
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.8941
+        },
+        {
+          "fpr": 0.3947,
+          "tpr": 0.9294
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9294
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.4474,
+          "tpr": 0.9529
+        },
+        {
+          "fpr": 0.6579,
+          "tpr": 0.9765
+        },
+        {
+          "fpr": 0.6579,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9737,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    },
+    {
+      "name": "XGBoost (Regularized)",
+      "notes": "Regularized shallow XGBoost evaluated to quantify overfitting reduction.",
+      "train_accuracy": 0.8126,
+      "test_accuracy": 0.8537,
+      "overfitting_gap": -0.041,
+      "overfitting_status": "Well generalized",
+      "precision": 0.8384,
+      "recall": 0.9765,
+      "f1_score": 0.9022,
+      "roc_auc": 0.778,
+      "brier_score": 0.1347,
+      "cv_accuracy_mean": 0.803,
+      "cv_accuracy_std": 0.0163,
+      "cv_roc_auc_mean": 0.7461,
+      "cv_roc_auc_std": 0.0278,
+      "cv_f1_mean": 0.8717,
+      "confusion_matrix": {
+        "tn": 22,
+        "fp": 16,
+        "fn": 2,
+        "tp": 83
+      },
+      "roc_curve": [
+        {
+          "fpr": 0.0,
+          "tpr": 0.0
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.0118
+        },
+        {
+          "fpr": 0.0,
+          "tpr": 0.1176
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1176
+        },
+        {
+          "fpr": 0.0263,
+          "tpr": 0.1412
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1412
+        },
+        {
+          "fpr": 0.0526,
+          "tpr": 0.1529
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.1529
+        },
+        {
+          "fpr": 0.0789,
+          "tpr": 0.2235
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.2235
+        },
+        {
+          "fpr": 0.1053,
+          "tpr": 0.3529
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.3529
+        },
+        {
+          "fpr": 0.1316,
+          "tpr": 0.3882
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.3882
+        },
+        {
+          "fpr": 0.1842,
+          "tpr": 0.4353
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.4353
+        },
+        {
+          "fpr": 0.2105,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.5176
+        },
+        {
+          "fpr": 0.2632,
+          "tpr": 0.5647
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.5647
+        },
+        {
+          "fpr": 0.2895,
+          "tpr": 0.6471
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.6471
+        },
+        {
+          "fpr": 0.3421,
+          "tpr": 0.7765
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.7765
+        },
+        {
+          "fpr": 0.3684,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9647
+        },
+        {
+          "fpr": 0.4211,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9474,
+          "tpr": 0.9882
+        },
+        {
+          "fpr": 0.9474,
+          "tpr": 1.0
+        },
+        {
+          "fpr": 1.0,
+          "tpr": 1.0
+        }
+      ]
+    }
+  ],
+  "calibration": {
+    "method_evaluated": "5-fold CV Platt Scaling (Sigmoid) & Isotonic Regression (leak-free held-out split)",
+    "raw_xgboost_brier": 0.1568,
+    "raw_xgboost_roc_auc": 0.7783,
+    "sigmoid_calibrated_brier": 0.1437,
+    "sigmoid_calibrated_roc_auc": 0.7898,
+    "isotonic_calibrated_brier": 0.1417,
+    "isotonic_calibrated_roc_auc": 0.783,
+    "regularized_sigmoid_brier": 0.1324,
+    "regularized_sigmoid_roc_auc": 0.7842,
+    "reliability_curve_raw": [
+      {
+        "mean_predicted": 0.0662,
+        "actual_rate": 0.0952
+      },
+      {
+        "mean_predicted": 0.4037,
+        "actual_rate": 0.65
+      },
+      {
+        "mean_predicted": 0.7362,
+        "actual_rate": 0.9524
+      },
+      {
+        "mean_predicted": 0.8598,
+        "actual_rate": 0.75
+      },
+      {
+        "mean_predicted": 0.9455,
+        "actual_rate": 0.85
+      },
+      {
+        "mean_predicted": 0.9792,
+        "actual_rate": 0.8571
+      }
+    ],
+    "reliability_curve_sigmoid": [
+      {
+        "mean_predicted": 0.2802,
+        "actual_rate": 0.0952
+      },
+      {
+        "mean_predicted": 0.5459,
+        "actual_rate": 0.65
+      },
+      {
+        "mean_predicted": 0.7181,
+        "actual_rate": 0.8571
+      },
+      {
+        "mean_predicted": 0.7729,
+        "actual_rate": 0.9
+      },
+      {
+        "mean_predicted": 0.8158,
+        "actual_rate": 0.8
+      },
+      {
+        "mean_predicted": 0.8371,
+        "actual_rate": 0.8571
+      }
+    ],
+    "finding": "On a leak-free held-out split, Platt scaling reduced baseline XGBoost Brier score from 0.1568 to 0.1437 (lower is better), and regularized XGBoost + Platt scaling reached 0.1324. The preserved artifact remains active for backward compatibility, and all displayed scores are labeled as estimated model scores rather than guaranteed approval probabilities."
+  },
+  "explainability": {
+    "method": "Exact TreeSHAP (XGBoost native pred_contribs=True)",
+    "note": "Values represent mean absolute log-odds Shapley contributions across the held-out test set. For any individual assessment, feature contributions plus the base value sum exactly to the model's log-odds margin.",
+    "global_importance": [
+      {
+        "feature": "Credit_History",
+        "label": "Credit History",
+        "mean_abs_shap": 1.1096,
+        "mean_shap": -0.0126
+      },
+      {
+        "feature": "LoanAmount",
+        "label": "Loan Amount (Thousands)",
+        "mean_abs_shap": 0.5471,
+        "mean_shap": 0.1692
+      },
+      {
+        "feature": "ApplicantIncome",
+        "label": "Applicant Income",
+        "mean_abs_shap": 0.4966,
+        "mean_shap": 0.1346
+      },
+      {
+        "feature": "CoapplicantIncome",
+        "label": "Co-applicant Income",
+        "mean_abs_shap": 0.3969,
+        "mean_shap": 0.0486
+      },
+      {
+        "feature": "Married_No",
+        "label": "Marital Status: Unmarried",
+        "mean_abs_shap": 0.2411,
+        "mean_shap": 0.0472
+      },
+      {
+        "feature": "Property_Area_Semiurban",
+        "label": "Property Area: Semiurban",
+        "mean_abs_shap": 0.2333,
+        "mean_shap": 0.0186
+      },
+      {
+        "feature": "Property_Area_Rural",
+        "label": "Property Area: Rural",
+        "mean_abs_shap": 0.1968,
+        "mean_shap": 0.0215
+      },
+      {
+        "feature": "Loan_Amount_Term",
+        "label": "Loan Term (Months)",
+        "mean_abs_shap": 0.146,
+        "mean_shap": 0.031
+      },
+      {
+        "feature": "Dependents_1",
+        "label": "Dependents: 1",
+        "mean_abs_shap": 0.098,
+        "mean_shap": 0.0039
+      },
+      {
+        "feature": "Education_Graduate",
+        "label": "Education: Graduate",
+        "mean_abs_shap": 0.0879,
+        "mean_shap": 0.0013
+      },
+      {
+        "feature": "Dependents_0",
+        "label": "Dependents: 0",
+        "mean_abs_shap": 0.0838,
+        "mean_shap": 0.0022
+      },
+      {
+        "feature": "Gender_Female",
+        "label": "Gender: Female",
+        "mean_abs_shap": 0.0748,
+        "mean_shap": 0.003
+      }
+    ]
+  },
+  "risk_thresholds": {
+    "low_risk_min": 0.7,
+    "medium_risk_min": 0.45,
+    "description": "Low Risk: score >= 0.70 | Medium Risk: 0.45 <= score < 0.70 | High Risk: score < 0.45. Configurable via RISK_LOW_THRESHOLD and RISK_MEDIUM_THRESHOLD environment variables.",
+    "test_set_distribution": {
+      "Low Risk": {
+        "count": 77,
+        "share": 0.626,
+        "historical_approval_rate": 0.8442
+      },
+      "Medium Risk": {
+        "count": 13,
+        "share": 0.1057,
+        "historical_approval_rate": 0.8462
+      },
+      "High Risk": {
+        "count": 33,
+        "share": 0.2683,
+        "historical_approval_rate": 0.2727
+      }
+    }
+  },
+  "dataset": {
+    "file": "data/loan_prediction.csv",
+    "rows": 614,
+    "columns": 13,
+    "input_features_raw": 11,
+    "encoded_features": 20,
+    "class_balance": {
+      "approved_count": 422,
+      "not_approved_count": 192,
+      "approved_pct": 68.7
+    },
+    "missing_values": [
+      {
+        "column": "Gender",
+        "missing": 13,
+        "pct": 2.1
+      },
+      {
+        "column": "Married",
+        "missing": 3,
+        "pct": 0.5
+      },
+      {
+        "column": "Dependents",
+        "missing": 15,
+        "pct": 2.4
+      },
+      {
+        "column": "Self_Employed",
+        "missing": 32,
+        "pct": 5.2
+      },
+      {
+        "column": "LoanAmount",
+        "missing": 22,
+        "pct": 3.6
+      },
+      {
+        "column": "Loan_Amount_Term",
+        "missing": 14,
+        "pct": 2.3
+      },
+      {
+        "column": "Credit_History",
+        "missing": 50,
+        "pct": 8.1
+      }
+    ],
+    "numeric_stats": {
+      "ApplicantIncome": {
+        "min": 150.0,
+        "median": 3812.5,
+        "mean": 5403.46,
+        "p75": 5795.0,
+        "max": 81000.0
+      },
+      "CoapplicantIncome": {
+        "min": 0.0,
+        "median": 1188.5,
+        "mean": 1621.25,
+        "p75": 2297.25,
+        "max": 41667.0
+      },
+      "LoanAmount": {
+        "min": 9.0,
+        "median": 128.0,
+        "mean": 146.41,
+        "p75": 168.0,
+        "max": 700.0
+      },
+      "Loan_Amount_Term": {
+        "min": 12.0,
+        "median": 360.0,
+        "mean": 342.0,
+        "p75": 360.0,
+        "max": 480.0
+      }
+    },
+    "historical_group_rates": {
+      "Credit_History": [
+        {
+          "group": "0.0",
+          "count": 89,
+          "approval_rate": 0.0787
+        },
+        {
+          "group": "1.0",
+          "count": 475,
+          "approval_rate": 0.7958
+        },
+        {
+          "group": "Missing",
+          "count": 50,
+          "approval_rate": 0.74
+        }
+      ],
+      "Property_Area": [
+        {
+          "group": "Rural",
+          "count": 179,
+          "approval_rate": 0.6145
+        },
+        {
+          "group": "Semiurban",
+          "count": 233,
+          "approval_rate": 0.7682
+        },
+        {
+          "group": "Urban",
+          "count": 202,
+          "approval_rate": 0.6584
+        }
+      ],
+      "Married": [
+        {
+          "group": "Missing",
+          "count": 3,
+          "approval_rate": 1.0
+        },
+        {
+          "group": "No",
+          "count": 213,
+          "approval_rate": 0.6291
+        },
+        {
+          "group": "Yes",
+          "count": 398,
+          "approval_rate": 0.7161
+        }
+      ],
+      "Education": [
+        {
+          "group": "Graduate",
+          "count": 480,
+          "approval_rate": 0.7083
+        },
+        {
+          "group": "Not Graduate",
+          "count": 134,
+          "approval_rate": 0.6119
+        }
+      ],
+      "Gender": [
+        {
+          "group": "Female",
+          "count": 112,
+          "approval_rate": 0.6696
+        },
+        {
+          "group": "Male",
+          "count": 489,
+          "approval_rate": 0.6933
+        },
+        {
+          "group": "Missing",
+          "count": 13,
+          "approval_rate": 0.6154
+        }
+      ],
+      "Self_Employed": [
+        {
+          "group": "Missing",
+          "count": 32,
+          "approval_rate": 0.7188
+        },
+        {
+          "group": "No",
+          "count": 500,
+          "approval_rate": 0.686
+        },
+        {
+          "group": "Yes",
+          "count": 82,
+          "approval_rate": 0.6829
+        }
+      ]
+    }
+  },
+  "methodology": {
+    "split": "80% Train / 20% Stratified Test (random_state=42)",
+    "cross_validation": "5-Fold Stratified K-Fold on full imputed dataset (n=614)",
+    "imputation": "Mode for categorical & binary features; Median for LoanAmount & Loan_Amount_Term",
+    "scaling": "StandardScaler fitted inside each CV fold / training split to prevent leakage",
+    "evaluated_at": "2026-12-24T19:55:48Z"
+  },
+  "limitations": [
+    "Dataset size is relatively small (614 historical rows); test metrics have meaningful sampling variance.",
+    "The preserved baseline XGBoost artifact exhibits a notable train-vs-test accuracy gap (overfitting).",
+    "Income scale in the historical CSV (median 3,812) differs from typical INR monthly salaries \u2014 inputs outside the training range may shift predictions.",
+    "Missing values (including 50 missing Credit_History rows) were imputed and may affect learned weights.",
+    "Protected/demographic features (Gender, Married) are present in the original 20-feature model; they are monitored for disparity and never used as automatic rejection rules."
+  ]
+}

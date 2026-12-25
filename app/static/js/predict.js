@@ -1,9 +1,6 @@
 (() => {
   const form = document.getElementById('predictForm');
-
-  if (!form) {
-    return;
-  }
+  if (!form) return;
 
   const submitButton = document.getElementById('predictBtn');
   const buttonText = submitButton?.querySelector('.btn-text');
@@ -11,6 +8,7 @@
   const overlay = document.getElementById('predictionOverlay');
   const summary = document.getElementById('validationSummary');
   const creditError = document.getElementById('creditHistoryError');
+  const loadSampleBtn = document.getElementById('loadSampleBtn');
 
   const fields = {
     ApplicantName: document.getElementById('ApplicantName'),
@@ -30,326 +28,213 @@
     confirmationCheck: document.getElementById('confirmationCheck'),
   };
 
-  const radioButtons = Array.from(form.querySelectorAll('input[name="Credit_History"]'));
+  const creditRadios = Array.from(form.querySelectorAll('input[name="Credit_History"]'));
 
-  const showSummary = (messages) => {
-    if (!summary) {
-      return;
+  // Live financial preview elements
+  const prevTotalIncome = document.getElementById('prevTotalIncome');
+  const prevLoanPrincipal = document.getElementById('prevLoanPrincipal');
+  const prevLti = document.getElementById('prevLti');
+  const prevEmi = document.getElementById('prevEmi');
+  const prevEmiPct = document.getElementById('prevEmiPct');
+
+  const fmt = (n) => Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 0 }) : '—';
+
+  const updatePreview = () => {
+    const appInc = parseFloat(fields.ApplicantIncome?.value || '');
+    const coInc = parseFloat(fields.CoapplicantIncome?.value || '0');
+    const loanK = parseFloat(fields.LoanAmount?.value || '');
+    const term = parseFloat(fields.Loan_Amount_Term?.value || '');
+
+    const totalInc = (Number.isFinite(appInc) ? appInc : 0) + (Number.isFinite(coInc) ? coInc : 0);
+    const principal = Number.isFinite(loanK) && loanK > 0 ? loanK * 1000 : NaN;
+
+    if (prevTotalIncome) prevTotalIncome.textContent = totalInc > 0 ? fmt(totalInc) : '—';
+    if (prevLoanPrincipal) prevLoanPrincipal.textContent = Number.isFinite(principal) ? fmt(principal) : '—';
+
+    if (prevLti) {
+      prevLti.textContent = (Number.isFinite(principal) && totalInc > 0)
+        ? `${(principal / (totalInc * 12)).toFixed(2)}x`
+        : '—';
     }
 
-    const items = messages.map((message) => `<li>${message}</li>`).join('');
-    summary.innerHTML = `<strong>Please review the highlighted fields.</strong><ul>${items}</ul>`;
-    summary.classList.remove('d-none');
-  };
-
-  const hideSummary = () => {
-    summary?.classList.add('d-none');
-    if (summary) {
-      summary.innerHTML = '';
-    }
-  };
-
-  const markInvalid = (field, message) => {
-    field.classList.add('is-invalid');
-    field.classList.remove('is-valid');
-    const feedback = field.parentElement?.querySelector('.invalid-feedback');
-    if (feedback && message) {
-      feedback.textContent = message;
-    }
-  };
-
-  const markValid = (field) => {
-    field.classList.remove('is-invalid');
-    field.classList.add('is-valid');
-  };
-
-  const value = (field) => (field?.value ?? '').trim();
-
-  const validateText = (field, requiredMessage) => {
-    if (!field) return true;
-    if (!value(field)) {
-      markInvalid(field, requiredMessage);
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validateEmail = (field) => {
-    if (!field) return true;
-    const emailValue = value(field);
-    const isValid = emailValue && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailValue);
-    if (!isValid) {
-      markInvalid(field, 'Please enter a valid email.');
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validatePhone = (field) => {
-    if (!field) return true;
-    const phoneValue = value(field);
-    if (!phoneValue) {
-      markInvalid(field, 'Please enter a valid 10-digit phone number.');
-      return false;
-    }
-    const isValid = /^\d{10}$/.test(phoneValue);
-    if (!isValid) {
-      markInvalid(field, 'Please enter a valid 10-digit phone number. E.g. 9876543210');
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validateAge = (field) => {
-    if (!field) return true;
-    const ageValue = value(field);
-    if (!ageValue) {
-      markInvalid(field, 'Please enter a valid age between 18 and 70.');
-      return false;
-    }
-    const ageNumber = Number(ageValue);
-    const isValid = Number.isInteger(ageNumber) && ageNumber >= 18 && ageNumber <= 70;
-    if (!isValid) {
-      markInvalid(field, 'Please enter a valid age between 18 and 70.');
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validateNumber = (field, options) => {
-    if (!field) return true;
-    const numberValue = value(field);
-    if (!numberValue) {
-      markInvalid(field, options.requiredMessage);
-      return false;
-    }
-    const parsedValue = Number(numberValue);
-    const min = options.min ?? 0;
-    const isValid = Number.isFinite(parsedValue) && (options.strict ? parsedValue > min : parsedValue >= min);
-    if (!isValid) {
-      markInvalid(field, options.invalidMessage);
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validateSelect = (field, requiredMessage) => {
-    if (!field) return true;
-    if (!value(field)) {
-      markInvalid(field, requiredMessage);
-      return false;
-    }
-    markValid(field);
-    return true;
-  };
-
-  const validateCreditHistory = () => {
-    const selected = radioButtons.find((radio) => radio.checked);
-    if (!selected) {
-      creditError?.classList.remove('d-none');
-      return false;
-    }
-    creditError?.classList.add('d-none');
-    radioButtons.forEach((radio) => {
-      radio.classList.remove('is-invalid');
-      radio.classList.add('is-valid');
-    });
-    return true;
-  };
-
-  const clearCreditState = () => {
-    creditError?.classList.add('d-none');
-    radioButtons.forEach((radio) => radio.classList.remove('is-valid', 'is-invalid'));
-  };
-
-  const bindLiveValidation = () => {
-    fields.ApplicantName?.addEventListener('input', () => validateText(fields.ApplicantName, 'Please enter your full name.'));
-    fields.ApplicantName?.addEventListener('blur', () => validateText(fields.ApplicantName, 'Please enter your full name.'));
-
-    fields.EmailAddress?.addEventListener('input', () => validateEmail(fields.EmailAddress));
-    fields.EmailAddress?.addEventListener('blur', () => validateEmail(fields.EmailAddress));
-
-    fields.PhoneNumber?.addEventListener('input', () => validatePhone(fields.PhoneNumber));
-    fields.PhoneNumber?.addEventListener('blur', () => validatePhone(fields.PhoneNumber));
-
-    fields.Age?.addEventListener('input', () => validateAge(fields.Age));
-    fields.Age?.addEventListener('blur', () => validateAge(fields.Age));
-
-    fields.Gender?.addEventListener('change', () => validateSelect(fields.Gender, 'Please select a gender.'));
-    fields.Married?.addEventListener('change', () => validateSelect(fields.Married, 'Please select the marital status.'));
-    fields.ApplicantIncome?.addEventListener('input', () => validateNumber(fields.ApplicantIncome, {
-      requiredMessage: 'Applicant income is required.',
-      invalidMessage: 'Applicant income must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    }));
-    fields.ApplicantIncome?.addEventListener('blur', () => validateNumber(fields.ApplicantIncome, {
-      requiredMessage: 'Applicant income is required.',
-      invalidMessage: 'Applicant income must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    }));
-
-    fields.CoapplicantIncome?.addEventListener('input', () => validateNumber(fields.CoapplicantIncome, {
-      requiredMessage: 'Coapplicant income is required.',
-      invalidMessage: 'Co-applicant income must be 0 or greater.',
-      min: 0,
-      strict: false,
-    }));
-    fields.CoapplicantIncome?.addEventListener('blur', () => validateNumber(fields.CoapplicantIncome, {
-      requiredMessage: 'Coapplicant income is required.',
-      invalidMessage: 'Co-applicant income must be 0 or greater.',
-      min: 0,
-      strict: false,
-    }));
-
-    fields.LoanAmount?.addEventListener('input', () => validateNumber(fields.LoanAmount, {
-      requiredMessage: 'Loan amount is required.',
-      invalidMessage: 'Loan amount must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    }));
-    fields.LoanAmount?.addEventListener('blur', () => validateNumber(fields.LoanAmount, {
-      requiredMessage: 'Loan amount is required.',
-      invalidMessage: 'Loan amount must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    }));
-
-    fields.Loan_Amount_Term?.addEventListener('change', () => validateSelect(fields.Loan_Amount_Term, 'Loan term is required.'));
-    fields.Education?.addEventListener('change', () => validateSelect(fields.Education, 'Please select education.'));
-    fields.Self_Employed?.addEventListener('change', () => validateSelect(fields.Self_Employed, 'Please select employment status.'));
-    fields.Dependents?.addEventListener('change', () => validateSelect(fields.Dependents, 'Please select dependents.'));
-    fields.Property_Area?.addEventListener('change', () => validateSelect(fields.Property_Area, 'Please select property area.'));
-    fields.confirmationCheck?.addEventListener('change', () => {
-      if (fields.confirmationCheck.checked) {
-        fields.confirmationCheck.classList.remove('is-invalid');
-        fields.confirmationCheck.classList.add('is-valid');
-      } else {
-        fields.confirmationCheck.classList.remove('is-valid');
+    if (Number.isFinite(principal) && Number.isFinite(term) && term > 0) {
+      const r = 0.095 / 12;
+      const factor = Math.pow(1 + r, term);
+      const emi = principal * r * factor / (factor - 1);
+      if (prevEmi) prevEmi.textContent = fmt(emi);
+      if (prevEmiPct) {
+        if (totalInc > 0) {
+          const pct = (emi / totalInc) * 100;
+          prevEmiPct.textContent = `${pct.toFixed(1)}%`;
+          prevEmiPct.className = `mono ${pct > 50 ? 'text-danger' : (pct > 35 ? 'text-warning' : 'text-success')}`;
+        } else {
+          prevEmiPct.textContent = '—';
+          prevEmiPct.className = 'mono';
+        }
       }
-    });
-
-    radioButtons.forEach((radio) => {
-      radio.addEventListener('change', validateCreditHistory);
-    });
+    } else {
+      if (prevEmi) prevEmi.textContent = '—';
+      if (prevEmiPct) {
+        prevEmiPct.textContent = '—';
+        prevEmiPct.className = 'mono';
+      }
+    }
   };
 
-  const setLoadingState = () => {
-    if (!submitButton) {
-      return;
-    }
-    submitButton.disabled = true;
-    submitButton.setAttribute('aria-busy', 'true');
-    spinner?.classList.remove('d-none');
-    if (buttonText) {
-      buttonText.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i>Predicting...';
-    }
-    overlay?.classList.remove('d-none');
+  const setValidity = (el, ok, msg) => {
+    if (!el) return true;
+    el.classList.toggle('is-invalid', !ok);
+    el.classList.toggle('is-valid', ok && el.value.trim() !== '');
+    const fb = el.parentElement?.querySelector('.invalid-feedback');
+    if (fb && msg && !ok) fb.textContent = msg;
+    return ok;
   };
 
-  const clearLoadingState = () => {
-    if (!submitButton) {
-      return;
+  const validateOptionalEmail = () => {
+    const val = (fields.EmailAddress?.value || '').trim();
+    if (!val) {
+      fields.EmailAddress?.classList.remove('is-invalid', 'is-valid');
+      return true;
     }
-    submitButton.disabled = false;
-    submitButton.removeAttribute('aria-busy');
+    return setValidity(fields.EmailAddress, /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), 'Enter a valid email address.');
+  };
+
+  const validateOptionalPhone = () => {
+    const val = (fields.PhoneNumber?.value || '').trim();
+    if (!val) {
+      fields.PhoneNumber?.classList.remove('is-invalid', 'is-valid');
+      return true;
+    }
+    return setValidity(fields.PhoneNumber, /^\d{10}$/.test(val), 'Enter a valid 10-digit phone number.');
+  };
+
+  const validateOptionalAge = () => {
+    const val = (fields.Age?.value || '').trim();
+    if (!val) {
+      fields.Age?.classList.remove('is-invalid', 'is-valid');
+      return true;
+    }
+    const n = Number(val);
+    return setValidity(fields.Age, Number.isInteger(n) && n >= 18 && n <= 80, 'Age must be between 18 and 80.');
+  };
+
+  const validateNumber = (el, min, strict, msg) => {
+    const val = (el?.value || '').trim();
+    if (!val) return setValidity(el, false, msg);
+    const n = Number(val);
+    const ok = Number.isFinite(n) && (strict ? n > min : n >= min);
+    return setValidity(el, ok, msg);
+  };
+
+  const validateRequiredSelect = (el, msg) => setValidity(el, Boolean((el?.value || '').trim()), msg);
+
+  const validateCredit = () => {
+    const ok = creditRadios.some((r) => r.checked);
+    creditError?.classList.toggle('d-none', ok);
+    return ok;
+  };
+
+  const clearLoading = () => {
+    if (submitButton) submitButton.disabled = false;
     spinner?.classList.add('d-none');
-    if (buttonText) {
-      buttonText.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles me-2"></i>Predict Loan Approval';
-    }
+    if (buttonText) buttonText.innerHTML = '<i class="fa-solid fa-bolt"></i> Run Risk Assessment';
     overlay?.classList.add('d-none');
   };
 
-  // Initialize tooltips
-  if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
-    const tooltipTriggerList = Array.from(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-    tooltipTriggerList.forEach((tooltipTriggerEl) => {
-      new bootstrap.Tooltip(tooltipTriggerEl);
-    });
-  }
+  const setLoading = () => {
+    if (submitButton) submitButton.disabled = true;
+    spinner?.classList.remove('d-none');
+    if (buttonText) buttonText.textContent = 'Evaluating…';
+    overlay?.classList.remove('d-none');
+  };
 
-  bindLiveValidation();
-  clearLoadingState();
+  // Fill realistic dataset-scale sample values for quick exploration
+  loadSampleBtn?.addEventListener('click', () => {
+    fields.ApplicantName.value = 'Jordan Lee';
+    fields.EmailAddress.value = '';
+    fields.PhoneNumber.value = '';
+    fields.Age.value = '34';
+    fields.Gender.value = 'Male';
+    fields.Married.value = 'Yes';
+    fields.Dependents.value = '1';
+    fields.Education.value = 'Graduate';
+    fields.Self_Employed.value = 'No';
+    fields.Property_Area.value = 'Semiurban';
+    fields.ApplicantIncome.value = '5800';
+    fields.CoapplicantIncome.value = '1900';
+    fields.LoanAmount.value = '145';
+    fields.Loan_Amount_Term.value = '360';
+    const goodRadio = document.getElementById('CreditGood');
+    if (goodRadio) goodRadio.checked = true;
+    if (fields.confirmationCheck) fields.confirmationCheck.checked = true;
+    creditError?.classList.add('d-none');
+    summary?.classList.add('d-none');
+    updatePreview();
+  });
+
+  ['input', 'change'].forEach((evt) => {
+    fields.ApplicantIncome?.addEventListener(evt, updatePreview);
+    fields.CoapplicantIncome?.addEventListener(evt, updatePreview);
+    fields.LoanAmount?.addEventListener(evt, updatePreview);
+    fields.Loan_Amount_Term?.addEventListener(evt, updatePreview);
+  });
+
+  creditRadios.forEach((r) => r.addEventListener('change', validateCredit));
 
   form.addEventListener('submit', (event) => {
-    hideSummary();
+    const errors = [];
+    if (!validateOptionalEmail()) errors.push('Valid email address');
+    if (!validateOptionalPhone()) errors.push('10-digit phone number');
+    if (!validateOptionalAge()) errors.push('Age between 18 and 80');
+    if (!validateRequiredSelect(fields.Gender, 'Select gender.')) errors.push('Gender');
+    if (!validateRequiredSelect(fields.Married, 'Select marital status.')) errors.push('Marital Status');
+    if (!validateRequiredSelect(fields.Dependents, 'Select dependents.')) errors.push('Dependents');
+    if (!validateRequiredSelect(fields.Education, 'Select education.')) errors.push('Education');
+    if (!validateRequiredSelect(fields.Self_Employed, 'Select employment status.')) errors.push('Self Employed');
+    if (!validateRequiredSelect(fields.Property_Area, 'Select property area.')) errors.push('Property Area');
+    if (!validateNumber(fields.ApplicantIncome, 0, true, 'Applicant income must be > 0.')) errors.push('Applicant Income');
+    if (!validateNumber(fields.CoapplicantIncome, 0, false, 'Co-applicant income must be ≥ 0.')) errors.push('Co-applicant Income');
+    if (!validateNumber(fields.LoanAmount, 0, true, 'Loan amount must be > 0.')) errors.push('Loan Amount');
+    if (!validateRequiredSelect(fields.Loan_Amount_Term, 'Select repayment term.')) errors.push('Repayment Term');
+    if (!validateCredit()) errors.push('Credit History');
 
-    const messages = [];
-    if (!validateText(fields.ApplicantName, 'Please enter your full name.')) messages.push('Please enter your full name.');
-    if (!validateEmail(fields.EmailAddress)) messages.push('Please enter a valid email.');
-    if (!validatePhone(fields.PhoneNumber)) messages.push('Please enter a valid 10-digit phone number.');
-    if (!validateAge(fields.Age)) messages.push('Please enter a valid age between 18 and 70.');
-    if (!validateSelect(fields.Gender, 'Please select a gender.')) messages.push('Please select a gender.');
-    if (!validateSelect(fields.Married, 'Please select the marital status.')) messages.push('Please select the marital status.');
-    if (!validateNumber(fields.ApplicantIncome, {
-      requiredMessage: 'Applicant income is required.',
-      invalidMessage: 'Applicant income must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    })) messages.push('Applicant income must be positive and greater than zero.');
-    if (!validateNumber(fields.CoapplicantIncome, {
-      requiredMessage: 'Coapplicant income is required.',
-      invalidMessage: 'Co-applicant income must be 0 or greater.',
-      min: 0,
-      strict: false,
-    })) messages.push('Coapplicant income must be 0 or greater.');
-    if (!validateNumber(fields.LoanAmount, {
-      requiredMessage: 'Loan amount is required.',
-      invalidMessage: 'Loan amount must be positive and greater than zero.',
-      min: 0,
-      strict: true,
-    })) messages.push('Loan amount must be positive and greater than zero.');
-    if (!validateSelect(fields.Loan_Amount_Term, 'Loan term is required.')) messages.push('Loan term is required.');
-    if (!validateSelect(fields.Education, 'Please select education.')) messages.push('Please select education.');
-    if (!validateSelect(fields.Self_Employed, 'Please select employment status.')) messages.push('Please select employment status.');
-    if (!validateSelect(fields.Dependents, 'Please select dependents.')) messages.push('Please select dependents.');
-    if (!validateSelect(fields.Property_Area, 'Please select property area.')) messages.push('Please select property area.');
-    if (!validateCreditHistory()) messages.push('Please select a credit history option.');
-
-    const validConfirmation = fields.confirmationCheck?.checked;
-    if (!validConfirmation && fields.confirmationCheck) {
+    if (fields.confirmationCheck && !fields.confirmationCheck.checked) {
       fields.confirmationCheck.classList.add('is-invalid');
-      messages.push('Please confirm the information before submitting.');
+      errors.push('Confirmation checkbox');
+    } else {
+      fields.confirmationCheck?.classList.remove('is-invalid');
     }
 
-    if (messages.length > 0) {
+    if (errors.length > 0) {
       event.preventDefault();
-      showSummary(messages);
-      const firstInvalid = form.querySelector('.is-invalid');
-      firstInvalid?.focus({ preventScroll: false });
+      if (summary) {
+        summary.innerHTML = `<strong>Please complete or correct:</strong> ${errors.join(', ')}.`;
+        summary.classList.remove('d-none');
+      }
+      form.querySelector('.is-invalid')?.focus();
       return;
     }
 
-    event.preventDefault();
-    setLoadingState();
-    window.setTimeout(() => form.submit(), 120);
+    summary?.classList.add('d-none');
+    setLoading();
   });
 
   form.addEventListener('reset', () => {
     window.setTimeout(() => {
-      hideSummary();
-      clearLoadingState();
-      form.querySelectorAll('.is-valid, .is-invalid').forEach((element) => {
-        element.classList.remove('is-valid', 'is-invalid');
-      });
-      clearCreditState();
-      if (fields.confirmationCheck) {
-        fields.confirmationCheck.checked = false;
-      }
+      summary?.classList.add('d-none');
+      creditError?.classList.add('d-none');
+      form.querySelectorAll('.is-valid, .is-invalid').forEach((el) => el.classList.remove('is-valid', 'is-invalid'));
+      clearLoading();
+      updatePreview();
     }, 0);
   });
 
-  window.addEventListener('pageshow', () => {
-    clearLoadingState();
-  });
+  window.addEventListener('pageshow', clearLoading);
 
-  // Initialize Bootstrap Tooltips
-  const tooltipTriggerList = document.querySelectorAll('[data-bs-toggle="tooltip"]');
-  [...tooltipTriggerList].map(tooltipTriggerEl => new bootstrap.Tooltip(tooltipTriggerEl));
+  // Initialize Bootstrap tooltips once
+  if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach((el) => new bootstrap.Tooltip(el));
+  }
+
+  updatePreview();
 })();

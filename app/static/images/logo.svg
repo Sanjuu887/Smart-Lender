@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+  <rect x="2" y="4" width="40" height="40" rx="10" fill="#0B1220"/>
+  <rect x="3" y="5" width="38" height="38" rx="9" stroke="#14B8A6" stroke-opacity="0.5" stroke-width="1.5"/>
+  <path d="M12 31L18.5 24.5L24 28.5L32.5 18.5" stroke="#14B8A6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M27.5 18.5H32.5V23.5" stroke="#14B8A6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="18.5" cy="24.5" r="2.1" fill="#C89B3C"/>
+  <text x="52" y="25" font-family="Inter, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#FFFFFF" letter-spacing="-0.4">Smart Lender</text>
+  <text x="52" y="38" font-family="Inter, Segoe UI, sans-serif" font-size="9" font-weight="500" fill="#94A3B8" letter-spacing="0.9">RISK INTELLIGENCE</text>
+</svg>
